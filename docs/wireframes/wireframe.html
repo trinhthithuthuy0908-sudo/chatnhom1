@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe – Ứng dụng chat nội bộ (MVP) – Nhóm 1</title>
+<style>
+  /* Wireframe low-fidelity: CHỈ dùng xám và trắng. Mục đích: duyệt bố cục, không duyệt màu. */
+  :root { --k:#222; --d:#555; --m:#888; --l:#bbb; --xl:#e6e6e6; --bg:#f6f6f6; --w:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+         color:var(--k); background:var(--bg); line-height:1.5; font-size:15px; }
+  header.top { background:var(--w); border-bottom:2px solid var(--k); padding:16px 24px; }
+  header.top h1 { margin:0 0 4px; font-size:22px; }
+  .meta { color:var(--d); font-size:14px; margin:0; }
+  .warn { border:2px dashed var(--k); background:var(--w); padding:12px 16px; margin:16px 24px; }
+  nav.toc { margin:0 24px 8px; font-size:14px; }
+  nav.toc a { color:var(--k); }
+  main { padding:8px 24px 48px; }
+  section.frame { background:var(--w); border:2px solid var(--k); margin:24px 0; padding:16px; }
+  section.frame > h2 { margin:0 0 4px; font-size:18px; }
+  section.frame > h2 code { background:var(--k); color:var(--w); padding:2px 8px; border-radius:4px; font-size:15px; }
+  .req { font-size:13px; color:var(--d); margin:0 0 12px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+  .screen { border:1px solid var(--d); background:var(--w); position:relative; }
+  .desk { width:100%; max-width:1080px; height:560px; display:flex; flex-direction:column; }
+  .mobile { width:390px; height:720px; display:flex; flex-direction:column; }
+  .form-screen { width:420px; padding:32px; }
+  .bar { border-bottom:1px solid var(--d); padding:8px 16px; display:flex; align-items:center; gap:12px; min-height:56px; }
+  .grow { flex:1; }
+  .cols { display:flex; flex:1; min-height:0; }
+  .side { width:300px; border-right:1px solid var(--d); display:flex; flex-direction:column; min-height:0; }
+  .side.right { border-right:0; border-left:1px solid var(--d); }
+  .chat { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .msgs { flex:1; overflow:hidden; padding:12px 16px; display:flex; flex-direction:column; gap:8px; background:var(--w); }
+  .composer { border-top:1px solid var(--d); padding:8px 12px; display:flex; gap:8px; align-items:flex-end; }
+  .box { border:1px solid var(--m); background:var(--xl); padding:6px 10px; border-radius:4px; }
+  .input { border:1px solid var(--d); background:var(--w); padding:10px 12px; border-radius:4px; color:var(--m); min-height:44px; }
+  .input.err { border:2px solid var(--k); }
+  .area { flex:1; min-height:56px; }
+  label.lb { display:block; font-weight:600; margin:12px 0 4px; font-size:14px; }
+  .btn { display:inline-block; border:2px solid var(--k); background:var(--d); color:var(--w); padding:10px 16px;
+         border-radius:4px; font-weight:600; min-height:44px; text-align:center; }
+  .btn.sec { background:var(--w); color:var(--k); }
+  .btn.dis { background:var(--xl); color:var(--m); border-color:var(--l); }
+  .btn.sm { padding:4px 10px; min-height:32px; font-size:13px; }
+  .link { text-decoration:underline; font-size:14px; }
+  .errtxt { font-size:13px; margin-top:4px; font-weight:600; }
+  .banner { border:2px solid var(--k); background:var(--xl); padding:8px 12px; font-size:14px; font-weight:600; }
+  .banner.soft { border-style:dashed; font-weight:500; }
+  .item { display:flex; gap:10px; padding:10px 12px; border-bottom:1px solid var(--xl); align-items:center; }
+  .item.sel { background:var(--xl); }
+  .item .t { flex:1; min-width:0; }
+  .item .n { font-weight:500; }
+  .item .p { font-size:13px; color:var(--d); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item.unread .n, .item.unread .p { font-weight:800; color:var(--k); }
+  .time { font-size:12px; color:var(--d); }
+  .av { width:40px; height:40px; border-radius:50%; border:1px solid var(--d); background:var(--xl);
+        display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
+  .av.s { width:30px; height:30px; font-size:13px; }
+  .badge { border:2px solid var(--k); background:var(--k); color:var(--w); border-radius:999px; font-size:12px;
+           font-weight:700; padding:0 7px; min-width:22px; text-align:center; }
+  .b { max-width:70%; padding:8px 12px; border-radius:14px; white-space:pre-line; font-size:14px; }
+  .b.me { align-self:flex-end; background:var(--d); color:var(--w); }
+  .b.ot { align-self:flex-start; background:var(--xl); border:1px solid var(--l); }
+  .b.fail { align-self:flex-end; background:var(--w); border:2px dashed var(--k); color:var(--k); }
+  .b .tm { display:block; font-size:11px; opacity:.85; margin-top:2px; }
+  .g { display:flex; gap:8px; align-items:flex-end; }
+  .g .who { font-size:12px; font-weight:600; color:var(--d); margin-bottom:2px; }
+  .sys { align-self:center; font-size:12px; color:var(--d); font-style:italic; }
+  .center { text-align:center; }
+  .skel { height:14px; background:var(--xl); border-radius:4px; margin:4px 0; }
+  .dialog { border:2px solid var(--k); background:var(--w); padding:20px; width:440px; box-shadow:6px 6px 0 var(--l); }
+  .dialog h3 { margin:0 0 8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chip { border:1px solid var(--d); border-radius:999px; padding:2px 10px; font-size:13px; background:var(--xl); }
+  .tag { border:1px solid var(--k); border-radius:4px; font-size:11px; padding:0 6px; font-weight:700; }
+  /* Số chú thích: vòng tròn VIỀN đen, nền trắng – khác với badge chưa đọc (nền đặc) */
+  .n-ann { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%;
+           background:var(--w); color:var(--k); border:2px solid var(--k); font-size:12px; font-weight:800; flex:none; vertical-align:middle; }
+  .ann { position:absolute; }
+  ol.notes { margin:12px 0 0; padding-left:0; list-style:none; font-size:14px; columns:2; column-gap:32px; }
+  ol.notes li { margin:0 0 6px; break-inside:avoid; position:relative; padding-left:30px; }
+  ol.notes li > .n-ann:first-child { position:absolute; left:0; top:0; }
+  .counter { font-size:12px; color:var(--d); white-space:nowrap; }
+  .counter.over { color:var(--k); font-weight:800; text-decoration:underline; }
+  .overlay { position:absolute; inset:0; background:rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; }
+  .caption { font-size:13px; color:var(--d); margin:4px 0 0; }
+  table.appr { border-collapse:collapse; margin-top:8px; font-size:14px; }
+  table.appr td, table.appr th { border:1px solid var(--d); padding:6px 10px; text-align:left; }
+  .sub { font-size:14px; font-weight:700; margin:0 0 6px; }
+  @media (max-width: 900px) { ol.notes { columns:1; } }
+  /* ---- Phần mở rộng AD – Nhóm chat ẩn danh (10-ui-ux.md mục 3.16) ---- */
+  .emo { filter:grayscale(1); }                 /* wireframe chỉ xám trắng: emoji cũng chuyển xám */
+  .al { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; flex:none; font-size:20px; }
+  .al.lt { border-radius:50%; border:1px solid var(--d); background:var(--l); font-size:13px; font-weight:700; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--k); flex:none; }
+  .rem { font-size:11px; color:var(--d); }
+  .warnband { border-bottom:1px solid var(--d); background:var(--xl); padding:8px 16px; font-size:13px; }
+  .warnband.clamp { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .sec-t { padding:8px 12px; display:flex; align-items:center; gap:8px; border-top:2px solid var(--d); font-weight:700; }
+  .radio { display:flex; gap:8px; align-items:flex-start; margin:8px 0; }
+  .radio i { width:16px; height:16px; border-radius:50%; border:2px solid var(--k); flex:none; margin-top:3px; }
+  .radio i.on { background:radial-gradient(var(--k) 0 4px, var(--w) 5px); }
+  .stack-btn { display:flex; flex-direction:column; gap:8px; }
+  .delx { font-size:12px; text-decoration:underline; color:var(--d); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Wireframe – Ứng dụng chat nội bộ (MVP) – Nhóm 1</h1>
+  <p class="meta">Bản phác thảo bố cục (low-fidelity) · Phiên bản 0.2 · 16/11/2026 (bổ sung phần mở rộng AD – Nhóm chat ẩn danh) · Đi kèm <code>docs/10-ui-ux.md</code> · Không áp dụng bước ký duyệt (OQ-48)</p>
+</header>
+
+<div class="warn">
+  <strong>Đọc trước khi duyệt:</strong> Đây là <strong>bản phác thảo</strong>, không phải ảnh chụp sản phẩm đang chạy và <strong>không được dùng làm bằng chứng nghiệm thu</strong>.
+  Chỉ dùng màu xám để duyệt <strong>vị trí và bố cục</strong>; màu sắc thật nằm ở bản UI design, sẽ làm sau khi wireframe được duyệt.
+  Tên người và nội dung tin là <strong>dữ liệu mẫu</strong>. Mã SC-xx trùng số với SCR-xx của FRS; ST-xx là trạng thái (10-ui-ux.md mục 3.6).
+  Phần MVP (SC-01 → SC-09) <strong>không</strong> có thành phần nào của phần mở rộng (trạng thái đã xem, online, emoji, file…).
+  Riêng phần mở rộng <strong>AD – Nhóm chat ẩn danh</strong> (đã đưa vào phạm vi theo [QĐ-AD], 10-ui-ux.md mục 3.16) có khung riêng từ <a href="#ad-main">SC-10</a> trở đi; emoji biệt danh được chuyển sang màu xám.<br>Ký hiệu: <span class="n-ann">1</span> = số chú thích (giải thích ở cuối mỗi khung) · <span class="badge">3</span> = badge số tin chưa đọc trên giao diện.
+</div>
+
+<nav class="toc" aria-label="Mục lục">
+  <strong>Mục lục:</strong>
+  <a href="#sc01">SC-01</a> · <a href="#sc01e">ST-01</a> · <a href="#sc02">SC-02 / ST-02</a> · <a href="#sc03">SC-03 + SC-04 (1-1) / ST-05</a> ·
+  <a href="#sc03s">ST-03 / ST-04 / ST-06</a> · <a href="#sc04g">SC-04 nhóm</a> · <a href="#sc04s">ST-07 / 08 / 09 / 11</a> ·
+  <a href="#sc05">SC-05 / ST-14</a> · <a href="#sc06">SC-06 / ST-10</a> · <a href="#sc07">SC-07 / ST-15</a> · <a href="#sc0809">SC-08 / SC-09</a> ·
+  <a href="#st1213">ST-12 / ST-13</a> · <a href="#mobile">SC-03-M / SC-04-M</a> ·
+  <br><strong>AD – Nhóm ẩn danh:</strong>
+  <a href="#ad-main">SC-10 + SC-13</a> · <a href="#ad-create">SC-11 / I-AD03-01</a> · <a href="#ad-invites">SC-12 / ST-AD-02 / ST-AD-10</a> ·
+  <a href="#ad-info">SC-14</a> · <a href="#ad-invite">SC-15 / SC-16</a> · <a href="#ad-leave">SC-17 / chọn biệt danh</a> ·
+  <a href="#ad-states">ST-AD-03 → ST-AD-12</a> · <a href="#ad-mobile">SC-10-M / SC-13-M</a> · <a href="#approve">Tự kiểm tra</a>
+</nav>
+
+<main>
+
+<!-- ============ SC-01 ============ -->
+<section class="frame" id="sc01">
+  <h2><code>SC-01</code> Đăng ký</h2>
+  <p class="req">Mã yêu cầu: TK-01, TK-02 · UC-01 · FRS-01, FRS-02 · AT-01</p>
+  <div class="row">
+    <div class="screen form-screen">
+      <div style="font-size:22px;font-weight:700;">Tạo tài khoản <span class="n-ann">1</span></div>
+      <label class="lb">Tên đăng nhập <span class="n-ann">2</span></label>
+      <div class="input">vd: an.nguyen</div>
+      <label class="lb">Mật khẩu <span class="n-ann">3</span></label>
+      <div class="input" style="display:flex;justify-content:space-between;">Ít nhất 8 ký tự, có chữ và số <span class="link">Hiện</span></div>
+      <label class="lb">Tên hiển thị <span class="n-ann">4</span></label>
+      <div class="input">vd: Nguyễn Văn An</div>
+      <div style="margin-top:20px;" class="btn" >Đăng ký <span class="n-ann">5</span></div>
+      <p class="link" style="margin-top:16px;">Đã có tài khoản? Đăng nhập <span class="n-ann">6</span></p>
+    </div>
+    <ol class="notes">
+      <li><span class="n-ann">1</span>Tiêu đề trang, chữ lớn nhất.</li>
+      <li><span class="n-ann">2</span>Tên đăng nhập 3–30 ký tự a–z, 0–9, ".", "_"; chữ hoa tự đổi thành chữ thường khi gõ (TK-01).</li>
+      <li><span class="n-ann">3</span>Ô mật khẩu che ký tự, có nút Hiện/Ẩn; tối thiểu 8 ký tự, có chữ và số (TK-02). Không có ô "nhập lại mật khẩu".</li>
+      <li><span class="n-ann">4</span>Tên hiển thị 1–50 ký tự, có dấu tiếng Việt.</li>
+      <li><span class="n-ann">5</span>Nút chính. Đang gửi thì bị khóa và hiện biểu tượng xoay (FRS UI-05).</li>
+      <li><span class="n-ann">6</span>Liên kết sang SC-02. Đăng ký thành công → SC-02 với tên đăng nhập điền sẵn và thông báo I-TK01.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ ST-01 ============ -->
+<section class="frame" id="sc01e">
+  <h2><code>SC-01 / ST-01</code> Đăng ký – lỗi nhập liệu</h2>
+  <p class="req">Mã yêu cầu: TK-01, TK-02 · UC-01 E1–E4 · thông báo E-TK01-01, E-TK02-01 (FRS mục 3.6)</p>
+  <div class="row">
+    <div class="screen form-screen">
+      <div style="font-size:22px;font-weight:700;">Tạo tài khoản</div>
+      <label class="lb">Tên đăng nhập</label>
+      <div class="input err" style="color:var(--k);">an.nguyen</div>
+      <div class="errtxt">⚠ Tên đăng nhập đã tồn tại, vui lòng chọn tên khác. <span class="n-ann">1</span></div>
+      <label class="lb">Mật khẩu</label>
+      <div class="input err" style="color:var(--k);">•••••••</div>
+      <div class="errtxt">⚠ Mật khẩu phải có ít nhất 8 ký tự, gồm cả chữ và số. <span class="n-ann">2</span></div>
+      <label class="lb">Tên hiển thị</label>
+      <div class="input" style="color:var(--k);">An Nguyễn</div>
+      <div style="margin-top:20px;" class="btn">Đăng ký</div>
+    </div>
+    <ol class="notes">
+      <li><span class="n-ann">1</span>Lỗi hiện ngay dưới đúng ô sai; viền ô đậm hơn; có biểu tượng ⚠ để không chỉ dựa vào màu (A-05).</li>
+      <li><span class="n-ann">2</span>Ô mật khẩu bị xóa trắng sau khi máy chủ báo lỗi; các ô khác giữ nguyên nội dung (FRS-01 E1).</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ SC-02 / ST-02 ============ -->
+<section class="frame" id="sc02">
+  <h2><code>SC-02</code> Đăng nhập &nbsp;·&nbsp; <code>ST-02</code> sai mật khẩu / phiên hết hạn</h2>
+  <p class="req">Mã yêu cầu: TK-03 · UC-02, UC-03 (A2) · thông báo E-TK03-01, E-TK03-02, E-TK03-03, I-TK01 · AT-01, AT-05</p>
+  <div class="row">
+    <div>
+      <p class="sub">SC-02 – bình thường (vừa đăng ký xong)</p>
+      <div class="screen form-screen">
+        <div class="banner soft">✓ Đăng ký thành công. Vui lòng đăng nhập. <span class="n-ann">1</span></div>
+        <div style="font-size:22px;font-weight:700;margin-top:16px;">Đăng nhập</div>
+        <label class="lb">Tên đăng nhập</label>
+        <div class="input" style="color:var(--k);">an.nguyen</div>
+        <label class="lb">Mật khẩu</label>
+        <div class="input" style="display:flex;justify-content:space-between;">&nbsp;<span class="link">Hiện</span></div>
+        <div style="margin-top:20px;" class="btn">Đăng nhập</div>
+        <p class="link" style="margin-top:16px;">Chưa có tài khoản? Đăng ký</p>
+      </div>
+    </div>
+    <div>
+      <p class="sub">ST-02 – sai mật khẩu</p>
+      <div class="screen form-screen">
+        <div class="banner">⚠ Tên đăng nhập hoặc mật khẩu không đúng. <span class="n-ann">2</span></div>
+        <div style="font-size:22px;font-weight:700;margin-top:16px;">Đăng nhập</div>
+        <label class="lb">Tên đăng nhập</label>
+        <div class="input" style="color:var(--k);">an.nguyen</div>
+        <label class="lb">Mật khẩu</label>
+        <div class="input">&nbsp;</div>
+        <div style="margin-top:20px;" class="btn">Đăng nhập</div>
+      </div>
+    </div>
+    <div>
+      <p class="sub">ST-02 – phiên hết hạn</p>
+      <div class="screen form-screen">
+        <div class="banner">⚠ Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại. <span class="n-ann">3</span></div>
+        <div style="font-size:22px;font-weight:700;margin-top:16px;">Đăng nhập</div>
+        <label class="lb">Tên đăng nhập</label>
+        <div class="input">&nbsp;</div>
+        <label class="lb">Mật khẩu</label>
+        <div class="input">&nbsp;</div>
+        <div style="margin-top:20px;" class="btn">Đăng nhập</div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Hộp thông báo thành công I-TK01 sau khi đăng ký (OQ-16: không tự đăng nhập).</li>
+    <li><span class="n-ann">2</span>Lỗi chung ở dải phía trên biểu mẫu, không nói rõ sai tên hay sai mật khẩu (E-TK03-01). Ô mật khẩu bị xóa trắng.</li>
+    <li><span class="n-ann">3</span>Hiện khi phiên hết hạn hoặc bị đăng xuất ở bất kỳ màn hình nào (E-TK03-02, FRS UI-07). Nội dung đang gõ dở không được giữ lại.</li>
+  </ol>
+</section>
+
+<!-- ============ SC-03 + SC-04 1-1 desktop ============ -->
+<section class="frame" id="sc03">
+  <h2><code>SC-03 + SC-04</code> Màn hình chính và chat 1-1 – máy tính &nbsp;·&nbsp; <code>ST-05</code> có tin chưa đọc</h2>
+  <p class="req">Mã yêu cầu: CH-06, TB-01, TK-06, CH-01, CH-02, CH-03 · UC-06 → UC-11 · AT-02, AT-04 · Tiêu đề tab trình duyệt: <strong>(4) Chat nội bộ</strong></p>
+  <div class="screen desk">
+    <div class="bar">
+      <strong>Chat nội bộ</strong><span class="badge" aria-label="4 tin chưa đọc">4</span><span class="n-ann">1</span>
+      <span class="grow"></span>
+      <span class="av s">A</span><span>An Nguyễn ▾</span><span class="n-ann">2</span>
+    </div>
+    <div class="cols">
+      <div class="side">
+        <div style="padding:10px 12px;display:flex;gap:8px;border-bottom:1px solid var(--d);">
+          <div class="input grow">Tìm đồng nghiệp…</div><span class="n-ann">3</span>
+        </div>
+        <div style="padding:8px 12px;border-bottom:1px solid var(--d);"><span class="btn sec sm">+ Tạo nhóm</span> <span class="n-ann">4</span></div>
+        <div class="item sel"><span class="av">B</span><div class="t"><div class="n">Trần Thị Bình</div><div class="p">Bạn: Chiều nay họp lúc 14 giờ nhé</div></div><div class="time">09:12</div></div>
+        <div class="item unread"><span class="av">P</span><div class="t"><div class="n">Phòng Kế hoạch <span class="n-ann">5</span></div><div class="p">Lê Văn Cường: Đã gửi bản dự thảo</div></div><div><div class="time">09:05</div><span class="badge">3</span></div></div>
+        <div class="item unread"><span class="av">Đ</span><div class="t"><div class="n">Phạm Đức Dũng</div><div class="p">Anh xem giúp em tờ trình…</div></div><div><div class="time">Hôm qua</div><span class="badge">1</span></div></div>
+        <div class="item"><span class="av">H</span><div class="t"><div class="n">Hoàng Thu Hà</div><div class="p">Cảm ơn chị nhiều ạ!</div></div><div class="time">12/11/2026</div></div>
+        <p class="caption" style="padding:8px 12px;">Xếp theo tin mới nhất ở trên (CH-06) <span class="n-ann">6</span></p>
+      </div>
+      <div class="chat">
+        <div class="bar"><span class="av">B</span><strong>Trần Thị Bình</strong><span class="n-ann">7</span><span class="grow"></span></div>
+        <div class="msgs">
+          <div class="sys">Cuộn lên để xem tin cũ hơn (tải 50 tin mỗi lần) <span class="n-ann">8</span></div>
+          <div class="b ot">Chào anh, sáng mai mình có buổi rà soát hồ sơ không ạ?<span class="tm">08:58</span></div>
+          <div class="b me">Có em ạ.
+Họp lúc 9 giờ tại phòng 302.
+Tiếng Việt: ắ ặ ỗ ữ ỹ Đ<span class="tm">09:01</span></div>
+          <div class="b ot">Dạ em nắm rồi ạ.<span class="tm">09:03</span></div>
+          <div class="b me">Chiều nay họp lúc 14 giờ nhé<span class="tm">09:12</span></div>
+          <span class="n-ann" style="align-self:flex-end;">9</span>
+        </div>
+        <div class="composer">
+          <div class="input area">Nhập tin nhắn… (Shift+Enter để xuống dòng)</div><span class="n-ann">10</span>
+          <span class="btn">Gửi</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Badge tổng tin chưa đọc trên biểu tượng ứng dụng; tiêu đề tab "(N) Chat nội bộ" (TB-01, OQ-18). Hết tin chưa đọc thì badge ẩn.</li>
+    <li><span class="n-ann">2</span>Menu tài khoản: Hồ sơ (SC-08), Đổi mật khẩu (SC-09), Đăng xuất (về SC-02).</li>
+    <li><span class="n-ann">3</span>Ô tìm kiếm: gõ từ 2 ký tự thì hiện SC-05 ngay dưới ô (TK-06).</li>
+    <li><span class="n-ann">4</span>Nút mở SC-06 Tạo nhóm.</li>
+    <li><span class="n-ann">5</span>ST-05: hội thoại có tin chưa đọc thì tên và trích tin cuối in đậm, kèm badge số. Trên 99 hiện "99+".</li>
+    <li><span class="n-ann">6</span>Mỗi dòng: avatar chữ cái đầu, tên (người kia hoặc tên nhóm), trích tin cuối (có "Bạn: " nếu là tin của mình), thời gian. Dòng đang mở được tô nền.</li>
+    <li><span class="n-ann">7</span>Đầu khung chat 1-1: avatar và tên người kia. <strong>Không</strong> có chấm online (CH-05 là NOT MVP).</li>
+    <li><span class="n-ann">8</span>Cuộn lên đầu khung thì tải thêm 50 tin cũ hơn (CH-03, ST-08).</li>
+    <li><span class="n-ann">9</span>Tin của mình bên phải, của người kia bên trái; giữ nguyên xuống dòng và dấu tiếng Việt; có giờ gửi. <strong>Không</strong> có dấu "đã xem" (CH-04 là NOT MVP).</li>
+    <li><span class="n-ann">10</span>Ô soạn nhiều dòng, tự giãn tối đa 6 dòng; Enter gửi, Shift+Enter xuống dòng (OQ-17); nút Gửi bị vô hiệu khi ô trống.</li>
+  </ol>
+</section>
+
+<!-- ============ ST-03 / ST-04 / ST-06 ============ -->
+<section class="frame" id="sc03s">
+  <h2><code>SC-03 / ST-03</code> Trống &nbsp;·&nbsp; <code>ST-04</code> Đang tải &nbsp;·&nbsp; <code>ST-06</code> Lỗi tải</h2>
+  <p class="req">Mã yêu cầu: CH-06 · UC-10 (1a, E1) · thông báo I-CH06, E-GEN-01</p>
+  <div class="row">
+    <div>
+      <p class="sub">ST-03 – chưa có hội thoại</p>
+      <div class="screen" style="width:300px;height:360px;">
+        <div style="padding:10px 12px;border-bottom:1px solid var(--d);"><div class="input">Tìm đồng nghiệp…</div></div>
+        <div class="center" style="padding:48px 16px;">
+          <div class="box" style="width:64px;height:64px;margin:0 auto;border-radius:50%;"></div>
+          <p>Chưa có cuộc trò chuyện nào. Hãy tìm đồng nghiệp để bắt đầu. <span class="n-ann">1</span></p>
+          <span class="btn sec sm">Tìm đồng nghiệp</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="sub">ST-04 – đang tải</p>
+      <div class="screen" style="width:300px;height:360px;">
+        <div style="padding:10px 12px;border-bottom:1px solid var(--d);"><div class="input">Tìm đồng nghiệp…</div></div>
+        <div class="item"><span class="av"></span><div class="t"><div class="skel" style="width:60%"></div><div class="skel" style="width:85%"></div></div></div>
+        <div class="item"><span class="av"></span><div class="t"><div class="skel" style="width:50%"></div><div class="skel" style="width:80%"></div></div></div>
+        <div class="item"><span class="av"></span><div class="t"><div class="skel" style="width:65%"></div><div class="skel" style="width:70%"></div></div></div>
+        <div class="item"><span class="av"></span><div class="t"><div class="skel" style="width:45%"></div><div class="skel" style="width:75%"></div></div> <span class="n-ann">2</span></div>
+      </div>
+    </div>
+    <div>
+      <p class="sub">ST-06 – lỗi tải</p>
+      <div class="screen" style="width:300px;height:360px;">
+        <div style="padding:10px 12px;border-bottom:1px solid var(--d);"><div class="input">Tìm đồng nghiệp…</div></div>
+        <div style="padding:12px;"><div class="banner">⚠ Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại. <span class="n-ann">3</span></div>
+        <div style="margin-top:12px;"><span class="btn sec sm">Thử lại</span></div></div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Trạng thái trống dùng câu I-CH06 và một nút dẫn tới ô tìm kiếm.</li>
+    <li><span class="n-ann">2</span>Khung chờ (skeleton) có dạng giống dòng thật, không chuyển động khi người dùng bật giảm chuyển động (A-08).</li>
+    <li><span class="n-ann">3</span>Lỗi tải dùng E-GEN-01, có nút "Thử lại".</li>
+  </ol>
+</section>
+
+<!-- ============ SC-04 group ============ -->
+<section class="frame" id="sc04g">
+  <h2><code>SC-04</code> Chat nhóm – tên người gửi và tin hệ thống</h2>
+  <p class="req">Mã yêu cầu: NH-02, NH-04, CH-02 · UC-13, UC-16 · AT-03</p>
+  <div class="screen desk" style="height:480px;">
+    <div class="bar"><span class="av">P</span><div><strong>Phòng Kế hoạch</strong><div class="time">4 thành viên</div></div><span class="n-ann">1</span><span class="grow"></span><span class="btn sec sm">Thông tin nhóm</span><span class="n-ann">2</span></div>
+    <div class="msgs">
+      <div class="g"><span class="av s">C</span><div><div class="who">Lê Văn Cường</div><div class="b ot">Mình đã gửi bản dự thảo kế hoạch quý IV.<span class="tm">08:40</span></div></div></div>
+      <div class="sys">An Nguyễn đã thêm Phạm Đức Dũng vào nhóm · 08:45 <span class="n-ann">3</span></div>
+      <div class="g"><span class="av s">Đ</span><div><div class="who">Phạm Đức Dũng</div><div class="b ot">Chào cả nhóm ạ!<span class="tm">08:46</span></div></div></div><span class="n-ann">4</span>
+      <div class="b me">Chào Dũng. Mọi người góp ý trước 17 giờ nhé.<span class="tm">08:50</span></div>
+      <div class="sys">An Nguyễn đã đổi tên nhóm thành “Phòng Kế hoạch” · 08:52</div>
+      <div class="sys">Hoàng Thu Hà đã rời nhóm · 09:00</div>
+    </div>
+    <div class="composer"><div class="input area">Nhập tin nhắn… (Shift+Enter để xuống dòng)</div><span class="btn">Gửi</span></div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Đầu khung nhóm: avatar nhóm (chữ cái đầu tên nhóm), tên nhóm, số thành viên.</li>
+    <li><span class="n-ann">2</span>Nút "Thông tin nhóm" mở SC-07: cột thứ ba từ 1024 px; ngăn trượt ở 768–1023 px; toàn màn hình trên điện thoại (OQ-49).</li>
+    <li><span class="n-ann">3</span>Tin hệ thống (NH-04): căn giữa, chữ nhỏ, không có avatar, không làm tăng số chưa đọc. Đủ 4 loại: thêm, xóa, rời, đổi tên.</li>
+    <li><span class="n-ann">4</span>Tin của người khác trong nhóm có tên và avatar người gửi (NH-02). Tin của mình không cần tên.</li>
+  </ol>
+</section>
+
+<!-- ============ ST-07/08/09/11 ============ -->
+<section class="frame" id="sc04s">
+  <h2><code>SC-04 / ST-07</code> Mất kết nối &nbsp;·&nbsp; <code>ST-08</code> Đầu lịch sử &nbsp;·&nbsp; <code>ST-09</code> Gửi lỗi &nbsp;·&nbsp; <code>ST-11</code> Tin quá dài</h2>
+  <p class="req">Mã yêu cầu: CH-02, CH-03, NFR-13 (khuyến khích) · UC-08 E2/E4, UC-09, UC-18 · thông báo I-GEN-01, I-CH03, E-CH02-01</p>
+  <div class="screen desk" style="height:500px;">
+    <div class="banner soft" style="border-width:0 0 2px 0;">⟳ Mất kết nối. Đang thử kết nối lại… <span class="n-ann">1</span></div>
+    <div class="bar"><span class="av">B</span><strong>Trần Thị Bình</strong></div>
+    <div class="msgs">
+      <div class="sys">Đã hiển thị toàn bộ tin nhắn. <span class="n-ann">2</span></div>
+      <div class="b ot">Anh gửi giúp em số liệu tháng 10 nhé.<span class="tm">10:02</span></div>
+      <div class="b fail">Số liệu tháng 10 em xem trong thư mục chung nhé.
+<strong>⚠ Gửi lỗi · <u>Gửi lại</u></strong></div><span class="n-ann" style="align-self:flex-end;">3</span>
+    </div>
+    <div class="composer" style="flex-direction:column;align-items:stretch;">
+      <div style="display:flex;gap:8px;align-items:flex-end;">
+        <div class="input area input err" style="color:var(--k);">(đoạn văn rất dài đã dán vào ô soạn…)</div>
+        <span class="btn dis">Gửi</span><span class="n-ann">4</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span class="errtxt">⚠ Tin nhắn vượt quá 5.000 ký tự.</span><span class="counter over">5.001/5.000</span>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>ST-07: dải "Mất kết nối" ở đầu khung; tự biến mất khi kết nối lại, tin bị lỡ được tải bù (UC-18).</li>
+    <li><span class="n-ann">2</span>ST-08: đã cuộn tới tin đầu tiên thì hiện I-CH03. Khi đang tải trang cũ hơn: biểu tượng xoay ở vị trí này; tải lỗi: E-CH03-01 kèm "Thử lại".</li>
+    <li><span class="n-ann">3</span>ST-09: tin không gửi được sau 10 giây hoặc do mất kết nối thì có viền đứt, "⚠ Gửi lỗi" và nút "Gửi lại". Gửi lại không tạo tin trùng (LLD mục 3.9). Đây <strong>không</strong> phải trạng thái tin của CH-04.</li>
+    <li><span class="n-ann">4</span>ST-11: bộ đếm hiện từ 4.500 ký tự; quá 5.000 thì bộ đếm và chữ lỗi E-CH02-01 hiện ra, nút Gửi bị vô hiệu. Không tự cắt bớt nội dung.</li>
+  </ol>
+</section>
+
+<!-- ============ SC-05 ============ -->
+<section class="frame" id="sc05">
+  <h2><code>SC-05</code> Kết quả tìm người dùng &nbsp;·&nbsp; <code>ST-14</code> Không tìm thấy</h2>
+  <p class="req">Mã yêu cầu: TK-06, CH-01 · UC-06, UC-07 · thông báo I-TK06, I-TK06-2 · AT-02</p>
+  <div class="row">
+    <div class="screen" style="width:320px;">
+      <div style="padding:10px 12px;border-bottom:1px solid var(--d);"><div class="input" style="color:var(--k);">nguy</div></div>
+      <div class="item"><span class="av">A</span><div class="t"><div class="n">Nguyễn Văn An</div><div class="p">an.nguyen</div></div><span class="n-ann">1</span></div>
+      <div class="item"><span class="av">N</span><div class="t"><div class="n">Nguyễn Thị Ngọc</div><div class="p">ngoc.nt</div></div></div>
+      <div class="item"><span class="av">T</span><div class="t"><div class="n">Nguyễn Minh Tuấn</div><div class="p">tuan.nguyen</div></div></div>
+      <p class="caption" style="padding:4px 12px 10px;">Tối đa 20 kết quả; không gồm chính mình <span class="n-ann">2</span></p>
+    </div>
+    <div class="screen" style="width:320px;">
+      <div style="padding:10px 12px;border-bottom:1px solid var(--d);"><div class="input" style="color:var(--k);">xyz</div></div>
+      <p style="padding:12px;">Không tìm thấy người dùng phù hợp. <span class="n-ann">3</span></p>
+    </div>
+    <div class="screen" style="width:320px;">
+      <div style="padding:10px 12px;border-bottom:1px solid var(--d);"><div class="input" style="color:var(--k);">n</div></div>
+      <p style="padding:12px;">Nhập ít nhất 2 ký tự để tìm.</p>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Mỗi kết quả: avatar, tên hiển thị, tên đăng nhập. Bấm vào thì mở hội thoại 1-1 (CH-01); đã có hội thoại thì mở lại, không tạo trùng.</li>
+    <li><span class="n-ann">2</span>Tìm theo tên đăng nhập hoặc tên hiển thị, không phân biệt hoa thường (TK-06, NFR-09).</li>
+    <li><span class="n-ann">3</span>ST-14: I-TK06 khi không có kết quả; I-TK06-2 khi từ khóa dưới 2 ký tự.</li>
+  </ol>
+</section>
+
+<!-- ============ SC-06 ============ -->
+<section class="frame" id="sc06">
+  <h2><code>SC-06</code> Tạo nhóm (hộp thoại) &nbsp;·&nbsp; <code>ST-10</code> Lỗi tạo nhóm</h2>
+  <p class="req">Mã yêu cầu: NH-01 · UC-12 · thông báo E-NH01-01, E-NH01-02 · AT-03</p>
+  <div class="row">
+    <div class="screen" style="width:520px;height:440px;">
+      <div class="overlay">
+        <div class="dialog">
+          <h3>Tạo nhóm <span class="n-ann">1</span></h3>
+          <label class="lb">Tên nhóm</label><div class="input" style="color:var(--k);">Phòng Kế hoạch</div>
+          <label class="lb">Thêm thành viên <span class="n-ann">2</span></label><div class="input">Tìm đồng nghiệp…</div>
+          <div class="chips"><span class="chip">Trần Thị Bình ×</span><span class="chip">Lê Văn Cường ×</span></div>
+          <p class="caption">Đã chọn: 2 người <span class="n-ann">3</span></p>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><span class="btn sec">Hủy</span><span class="btn">Tạo nhóm</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" style="width:520px;height:440px;">
+      <div class="overlay">
+        <div class="dialog">
+          <h3>Tạo nhóm</h3>
+          <label class="lb">Tên nhóm</label><div class="input err">&nbsp;</div>
+          <div class="errtxt">⚠ Vui lòng nhập tên nhóm (tối đa 100 ký tự).</div>
+          <label class="lb">Thêm thành viên</label><div class="input">Tìm đồng nghiệp…</div>
+          <div class="chips"><span class="chip">Trần Thị Bình ×</span></div>
+          <div class="errtxt">⚠ Vui lòng chọn ít nhất 2 thành viên. <span class="n-ann">4</span></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><span class="btn sec">Hủy</span><span class="btn">Tạo nhóm</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Hộp thoại trên máy tính; toàn màn hình trên điện thoại. Mở ra thì focus vào ô "Tên nhóm"; Esc để đóng (A-03).</li>
+    <li><span class="n-ann">2</span>Ô tìm dùng lại SC-05; người đã chọn không hiện lại trong kết quả; không chọn được chính mình.</li>
+    <li><span class="n-ann">3</span>Thẻ tên có nút × để bỏ chọn; dòng đếm số người đã chọn.</li>
+    <li><span class="n-ann">4</span>ST-10: phải chọn ít nhất 2 người khác người tạo (OQ-01). Nút "Tạo nhóm" vẫn bấm được để hiện lỗi (FRS SCR-06).</li>
+  </ol>
+</section>
+
+<!-- ============ SC-07 ============ -->
+<section class="frame" id="sc07">
+  <h2><code>SC-07</code> Thông tin nhóm – trưởng nhóm / thành viên &nbsp;·&nbsp; <code>ST-15</code> Hộp xác nhận</h2>
+  <p class="req">Mã yêu cầu: NH-03, NH-04 · UC-14, UC-15 · thông báo E-NH03-01, E-NH03-02 · AT-03</p>
+  <div class="row">
+    <div>
+      <p class="sub">Trưởng nhóm nhìn thấy (cột thứ ba, từ 1024 px)</p>
+      <div class="screen" style="width:320px;">
+        <div class="bar"><strong>Thông tin nhóm</strong><span class="grow"></span><span>✕</span></div>
+        <div style="padding:12px;">
+          <label class="lb" style="margin-top:0;">Tên nhóm</label>
+          <div style="display:flex;gap:8px;align-items:center;"><div class="input grow" style="color:var(--k);">Phòng Kế hoạch</div><span class="btn sec sm">Sửa</span><span class="n-ann">1</span></div>
+          <p style="margin:16px 0 4px;font-weight:600;">Thành viên (4) <span class="btn sec sm" style="float:right;">+ Thêm thành viên</span></p>
+        </div>
+        <div class="item"><span class="av s">A</span><div class="t"><div class="n">An Nguyễn (bạn)</div></div><span class="tag">Trưởng nhóm</span><span class="n-ann">2</span></div>
+        <div class="item"><span class="av s">B</span><div class="t"><div class="n">Trần Thị Bình</div></div><span class="btn sec sm">Xóa</span></div>
+        <div class="item"><span class="av s">C</span><div class="t"><div class="n">Lê Văn Cường</div></div><span class="btn sec sm">Xóa</span></div>
+        <div class="item"><span class="av s">Đ</span><div class="t"><div class="n">Phạm Đức Dũng</div></div><span class="btn sec sm">Xóa</span><span class="n-ann">3</span></div>
+        <p class="caption" style="padding:8px 12px;">Không có nút "Rời nhóm" cho trưởng nhóm (OQ-02)</p>
+      </div>
+    </div>
+    <div>
+      <p class="sub">Thành viên thường nhìn thấy</p>
+      <div class="screen" style="width:320px;">
+        <div class="bar"><strong>Thông tin nhóm</strong><span class="grow"></span><span>✕</span></div>
+        <div style="padding:12px;"><p style="margin:0;font-size:18px;font-weight:700;">Phòng Kế hoạch</p><p style="margin:12px 0 4px;font-weight:600;">Thành viên (4)</p></div>
+        <div class="item"><span class="av s">A</span><div class="t"><div class="n">An Nguyễn</div></div><span class="tag">Trưởng nhóm</span></div>
+        <div class="item"><span class="av s">B</span><div class="t"><div class="n">Trần Thị Bình (bạn)</div></div></div>
+        <div class="item"><span class="av s">C</span><div class="t"><div class="n">Lê Văn Cường</div></div></div>
+        <div class="item"><span class="av s">Đ</span><div class="t"><div class="n">Phạm Đức Dũng</div></div></div>
+        <div style="padding:12px;"><span class="btn sec" style="width:100%;">Rời nhóm</span> <span class="n-ann">4</span></div>
+      </div>
+    </div>
+    <div>
+      <p class="sub">ST-15 – hộp xác nhận</p>
+      <div class="screen" style="width:460px;height:260px;">
+        <div class="overlay">
+          <div class="dialog" style="width:400px;">
+            <h3>Xóa Phạm Đức Dũng khỏi nhóm?</h3>
+            <p style="margin:0 0 16px;font-size:14px;">Cả nhóm sẽ thấy dòng thông báo về thay đổi này.</p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;"><span class="btn sec" style="outline:3px solid var(--k);outline-offset:2px;">Hủy</span><span class="btn">Xóa</span><span class="n-ann">5</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Chỉ trưởng nhóm thấy nút "Sửa" tên nhóm; lưu xong thì cả nhóm thấy tin hệ thống "đã đổi tên nhóm".</li>
+    <li><span class="n-ann">2</span>Nhãn "Trưởng nhóm" bằng chữ, không chỉ dựa vào màu (A-05).</li>
+    <li><span class="n-ann">3</span>Chỉ trưởng nhóm thấy "Thêm thành viên" và "Xóa"; không có nút "Xóa" cạnh chính trưởng nhóm. Máy chủ vẫn kiểm tra lại (E-NH03-01).</li>
+    <li><span class="n-ann">4</span>Thành viên thường chỉ thấy danh sách và nút "Rời nhóm", có hộp xác nhận. Rời xong về SC-03.</li>
+    <li><span class="n-ann">5</span>ST-15: focus đặt sẵn ở "Hủy" (viền đậm) để tránh xóa nhầm khi lỡ bấm Enter; nút nguy hiểm đặt bên phải.</li>
+  </ol>
+</section>
+
+<!-- ============ SC-08/09 ============ -->
+<section class="frame" id="sc0809">
+  <h2><code>SC-08</code> Hồ sơ cá nhân &nbsp;·&nbsp; <code>SC-09</code> Đổi mật khẩu</h2>
+  <p class="req">Mã yêu cầu: TK-05, TK-04, TK-02 · UC-05, UC-04 · thông báo I-TK05, I-TK04, E-TK01-03, E-TK04-01, E-TK02-01</p>
+  <div class="row">
+    <div class="screen form-screen">
+      <div style="font-size:20px;font-weight:700;">Hồ sơ</div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:12px;"><span class="av" style="width:64px;height:64px;font-size:24px;">A</span><span class="n-ann">1</span></div>
+      <label class="lb">Tên đăng nhập</label><div class="box">an.nguyen</div><span class="n-ann">2</span>
+      <label class="lb">Tên hiển thị</label><div class="input" style="color:var(--k);">An Nguyễn</div>
+      <div style="margin-top:20px;" class="btn">Lưu</div>
+    </div>
+    <div class="screen form-screen">
+      <div style="font-size:20px;font-weight:700;">Đổi mật khẩu</div>
+      <label class="lb">Mật khẩu cũ</label><div class="input err">•••••••• </div>
+      <div class="errtxt">⚠ Mật khẩu cũ không đúng. <span class="n-ann">3</span></div>
+      <label class="lb">Mật khẩu mới</label><div class="input">Ít nhất 8 ký tự, có chữ và số</div>
+      <div style="margin-top:20px;" class="btn">Lưu</div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Avatar chữ cái đầu của tên hiển thị; <strong>không</strong> có nút tải ảnh lên (TK-05).</li>
+    <li><span class="n-ann">2</span>Tên đăng nhập chỉ để xem, không sửa được.</li>
+    <li><span class="n-ann">3</span>Lỗi mật khẩu cũ dưới ô; không đăng xuất người dùng (LLD C-07). Thành công thì hiện I-TK04 và xóa trắng hai ô.</li>
+  </ol>
+</section>
+
+<!-- ============ ST-12/13 ============ -->
+<section class="frame" id="st1213">
+  <h2><code>ST-12</code> Bị xóa khỏi nhóm khi đang xem &nbsp;·&nbsp; <code>ST-13</code> Không có quyền xem hội thoại</h2>
+  <p class="req">Mã yêu cầu: NH-03, NFR-04 · UC-14 (X1), UC-17 · thông báo I-NH03, E-CH02-03 · AT-06</p>
+  <div class="row">
+    <div class="screen" style="width:480px;height:220px;">
+      <div class="banner">ⓘ Bạn không còn là thành viên của nhóm này. <span class="n-ann">1</span></div>
+      <div class="center" style="padding:40px 16px;color:var(--d);">(Khung tin đã được xóa trắng; tự quay về danh sách hội thoại)</div>
+    </div>
+    <div class="screen" style="width:480px;height:220px;">
+      <div class="banner">⚠ Không tìm thấy hội thoại hoặc bạn không có quyền truy cập. <span class="n-ann">2</span></div>
+      <div class="center" style="padding:40px 16px;color:var(--d);">(Không hiện tên, thành viên hay bất kỳ nội dung nào của hội thoại)</div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>ST-12: nhận sự kiện bị xóa thì hiện I-NH03, xóa khung tin và về SC-03; nhóm biến khỏi danh sách.</li>
+    <li><span class="n-ann">2</span>ST-13 (AT-06): một câu dùng chung cho cả "không tồn tại" và "không có quyền", để người ngoài không biết hội thoại có tồn tại hay không.</li>
+  </ol>
+</section>
+
+<!-- ============ Mobile ============ -->
+<section class="frame" id="mobile">
+  <h2><code>SC-03-M</code> Màn hình chính và <code>SC-04-M</code> Hội thoại – điện thoại (khung 390 px)</h2>
+  <p class="req">Mã yêu cầu: NFR-11 (responsive), CH-06, TB-01, CH-02 · Web trên điện thoại, không phải ứng dụng cài đặt (PDF mục 1)</p>
+  <div class="row">
+    <div class="screen mobile">
+      <div class="bar"><strong>Chat nội bộ</strong><span class="badge">4</span><span class="grow"></span><span class="av s">A</span><span class="n-ann">1</span></div>
+      <div style="padding:10px 12px;display:flex;gap:8px;border-bottom:1px solid var(--d);"><div class="input grow">Tìm đồng nghiệp…</div><span class="btn sec sm">+ Nhóm</span></div>
+      <div class="item unread"><span class="av">P</span><div class="t"><div class="n">Phòng Kế hoạch</div><div class="p">Lê Văn Cường: Đã gửi bản dự thảo</div></div><div><div class="time">09:05</div><span class="badge">3</span></div></div>
+      <div class="item"><span class="av">B</span><div class="t"><div class="n">Trần Thị Bình</div><div class="p">Bạn: Chiều nay họp lúc 14 giờ nhé</div></div><div class="time">09:12</div></div>
+      <div class="item unread"><span class="av">Đ</span><div class="t"><div class="n">Phạm Đức Dũng</div><div class="p">Anh xem giúp em tờ trình…</div></div><div><div class="time">Hôm qua</div><span class="badge">1</span></div></div>
+      <div class="item"><span class="av">H</span><div class="t"><div class="n">Hoàng Thu Hà</div><div class="p">Cảm ơn chị nhiều ạ!</div></div><div class="time">12/11</div></div>
+      <p class="caption" style="padding:8px 12px;">Một cột; bấm một hội thoại → SC-04-M <span class="n-ann">2</span></p>
+    </div>
+    <div class="screen mobile">
+      <div class="bar"><span>←</span><span class="n-ann">3</span><span class="av s">P</span><div><strong>Phòng Kế hoạch</strong><div class="time">4 thành viên</div></div><span class="grow"></span><span class="btn sec sm">ⓘ</span></div>
+      <div class="msgs">
+        <div class="g"><span class="av s">C</span><div><div class="who">Lê Văn Cường</div><div class="b ot" style="max-width:240px;">Đã gửi bản dự thảo kế hoạch quý IV.<span class="tm">08:40</span></div></div></div>
+        <div class="sys">An Nguyễn đã thêm Phạm Đức Dũng vào nhóm</div>
+        <div class="b me" style="max-width:260px;">Mọi người góp ý trước 17 giờ nhé.<span class="tm">08:50</span></div>
+      </div>
+      <div class="composer"><div class="input area">Nhập tin nhắn…</div><span class="btn">Gửi</span><span class="n-ann">4</span></div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Thanh đầu giữ badge tổng chưa đọc; avatar mở menu tài khoản.</li>
+    <li><span class="n-ann">2</span>Dưới 768 px chỉ hiện một cột; mỗi dòng cao tối thiểu 44 px để dễ chạm (A-07).</li>
+    <li><span class="n-ann">3</span>Nút "←" (nhãn ẩn "Quay lại danh sách") về SC-03-M; nút ⓘ mở SC-07 toàn màn hình.</li>
+    <li><span class="n-ann">4</span>Ô soạn bám đáy màn hình; trên điện thoại Enter là xuống dòng, gửi bằng nút "Gửi" (OQ-17); chữ trong ô 16 px để không bị tự phóng to.</li>
+  </ol>
+</section>
+
+<!-- ==================================================================
+     PHẦN MỞ RỘNG AD – NHÓM CHAT ẨN DANH (10-ui-ux.md mục 3.16; FRS mục 3.8–3.10)
+     Dữ liệu mẫu: nhóm "Hội trà chiều" – An Nguyễn là trưởng nhóm, biệt danh 🍉 Dưa hấu;
+     các thành viên khác mang 🍌 Chuối, Sầu riêng (quả không có emoji → ảnh chữ cái), 🥭 Xoài.
+     ================================================================== -->
+
+<!-- ============ SC-10 + SC-13 ============ -->
+<section class="frame" id="ad-main">
+  <h2><code>SC-10</code> Mục "Nhóm ẩn danh" trong SC-03 &nbsp;+&nbsp; <code>SC-13</code> Màn hình nhóm ẩn danh (trưởng nhóm, máy tính)</h2>
+  <p class="req">Mã yêu cầu: AD-01, AD-03, AD-04, AD-05 · UC-AD-01, UC-AD-05, UC-AD-06 · FRS-AD-01, FRS-AD-03, FRS-AD-04 · thông báo I-AD03-02, I-AD03-03, I-AD04-01, S-AD-01 · R-AD-12, R-AD-12a, R-AD-20, R-AD-23</p>
+  <div class="screen desk" style="height:600px;">
+    <div class="bar"><strong>Chat nội bộ</strong><span class="badge">5</span><span class="grow"></span><span class="av s">A</span></div>
+    <div class="cols">
+      <div class="side">
+        <div style="padding:10px 12px;display:flex;gap:8px;border-bottom:1px solid var(--d);"><div class="input grow">Tìm đồng nghiệp…</div></div>
+        <div style="padding:8px 12px;border-bottom:1px solid var(--d);"><span class="btn sec sm">+ Tạo nhóm</span></div>
+        <div class="item"><span class="av">B</span><div class="t"><div class="n">Trần Thị Bình</div><div class="p">Bạn: Chiều nay họp lúc 14 giờ nhé</div></div><div class="time">09:12</div></div>
+        <div class="item unread"><span class="av">D</span><div class="t"><div class="n">Dự án Website</div><div class="p">Chi: Phần chân trang ổn rồi</div></div><div><div class="time">09:05</div><span class="badge">2</span></div></div>
+        <p class="caption" style="padding:4px 12px;">… danh sách hội thoại MVP giữ nguyên (CH-06, TB-01)</p>
+        <div class="sec-t">Nhóm ẩn danh <span class="dot"></span><span class="n-ann">1</span><span class="grow"></span><span class="btn sec sm">Lời mời (1)</span><span class="n-ann">2</span></div>
+        <div class="item sel"><span class="al emo">🎭</span><div class="t"><div class="n">Hội trà chiều</div></div></div>
+        <div class="item"><span class="al emo">🎭</span><div class="t"><div class="n">CLB cầu lông</div></div><span class="dot"></span><span class="n-ann">3</span></div>
+        <div style="padding:8px 12px;"><span class="btn sec sm">+ Tạo nhóm ẩn danh</span> <span class="n-ann">4</span></div>
+      </div>
+      <div class="chat">
+        <div class="bar">
+          <span class="al emo">🎭</span>
+          <div><strong>Hội trà chiều</strong> <span class="n-ann">5</span><div style="display:flex;align-items:center;gap:6px;font-size:13px;"><span class="al emo" style="width:20px;height:20px;font-size:14px;">🍉</span>Bạn là 🍉 Dưa hấu <span class="n-ann">6</span></div></div>
+          <span class="grow"></span><span class="btn sec sm">Thông tin nhóm</span>
+        </div>
+        <div class="warnband">⚠ Bạn đang ẩn danh dưới tên một loại quả. Tin nhắn tự xóa sau 15 phút. Trưởng nhóm biết ai được mời vào nhóm, nhưng không ai biết tin nào do ai gửi. Nhóm dùng để giải trí – hãy giữ lời lẽ lịch sự. <span class="n-ann">7</span></div>
+        <div class="msgs">
+          <div class="sys"><span class="emo">🥭</span> Xoài đã tham gia nhóm · còn 4 phút <span class="delx">Xóa</span> <span class="n-ann">8</span></div>
+          <div class="g"><span class="al emo">🍌</span><div><div class="who">🍌 Chuối</div><div class="b ot">Trưa nay ăn bún chả không cả nhà?<span class="tm">09:05 · còn 6 phút</span></div></div><span class="delx">Xóa</span><span class="n-ann">9</span></div>
+          <div class="g"><span class="al lt">S</span><div><div class="who">Sầu riêng</div><div class="b ot">Đi luôn! Quán đầu ngõ nhé 🍜<span class="tm">09:07 · còn 8 phút</span></div></div><span class="delx">Xóa</span><span class="n-ann">10</span></div>
+          <div class="b me"><span style="font-size:12px;font-weight:600;display:block;">Bạn</span>Cho mình một suất nhé.
+Mình đến muộn 10 phút.<span class="tm">09:12 · còn 13 phút</span></div>
+          <span class="n-ann" style="align-self:flex-end;">11</span>
+        </div>
+        <div class="composer">
+          <div class="input area">Nhập tin nhắn… (Shift+Enter để xuống dòng)</div><span class="btn">Gửi</span><span class="n-ann">12</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>SC-10 nằm <strong>dưới</strong> danh sách hội thoại MVP. Tiêu đề "Nhóm ẩn danh" có chấm "có tin mới" khi ít nhất một nhóm có chấm (R-AD-23). Nhóm ẩn danh <strong>không</strong> xuất hiện trong danh sách hội thoại và <strong>không</strong> cộng vào badge chưa đọc (TB-01).</li>
+    <li><span class="n-ann">2</span>Nút "Lời mời" kèm số lời mời đang chờ <strong>mình</strong> đồng ý, còn hạn; không có lời mời thì chỉ ghi "Lời mời" (ST-AD-02). Mở SC-12.</li>
+    <li><span class="n-ann">3</span>Mỗi dòng: biểu tượng mặt nạ, tên nhóm, chấm "có tin mới". <strong>Không</strong> có trích tin cuối, thời gian hay con số. Xếp theo tên nhóm.</li>
+    <li><span class="n-ann">4</span>Mở SC-11. Chưa có nhóm nào thì thay danh sách bằng I-AD01-01 (ST-AD-01).</li>
+    <li><span class="n-ann">5</span>Đầu SC-13: tên nhóm; <strong>không</strong> có số thành viên, không có tên thật.</li>
+    <li><span class="n-ann">6</span>"Bạn là {biệt danh}" luôn hiện, không cuộn mất (I-AD03-02, X-AD-01).</li>
+    <li><span class="n-ann">7</span>Dải cảnh báo cố định I-AD03-03, không có nút đóng (X-AD-02). "15 phút" lấy theo thời hạn máy chủ trả về.</li>
+    <li><span class="n-ann">8</span>Tin hệ thống (S-AD-01…05): căn giữa, chữ nghiêng, chỉ chứa biệt danh hoặc chữ "Trưởng nhóm" (R-AD-27); cũng có thời gian còn lại và cũng bị trưởng nhóm xóa được.</li>
+    <li><span class="n-ann">9</span>Tin người khác: biệt danh (emoji + tên quả), giờ gửi, "còn n phút" (I-AD04-01). Nút "Xóa" <strong>chỉ trưởng nhóm thấy</strong>, có hộp xác nhận C-AD-01 (AD-05).</li>
+    <li><span class="n-ann">10</span>Quả không có emoji: ảnh chữ cái đầu trên nền màu cố định theo mã quả (R-AD-11). <strong>Không</strong> dùng avatar theo tên thật.</li>
+    <li><span class="n-ann">11</span>Tin của mình ghi "Bạn" thay cho biệt danh (R-AD-12). Thời gian còn lại cập nhật 30 giây/lần; đến hạn thì tin mờ dần rồi biến mất, không cần tải lại (R-AD-20, X-AD-04).</li>
+    <li><span class="n-ann">12</span>Ô soạn như FRS-08 (Enter gửi, Shift+Enter xuống dòng), giới hạn 2.000 ký tự, bộ đếm hiện từ 1.800 (ST-AD-06).</li>
+  </ol>
+</section>
+
+<!-- ============ SC-11 / I-AD03-01 ============ -->
+<section class="frame" id="ad-create">
+  <h2><code>SC-11</code> Tạo nhóm ẩn danh (hộp thoại) &nbsp;·&nbsp; Hộp thông báo <code>I-AD03-01</code> Biệt danh của bạn</h2>
+  <p class="req">Mã yêu cầu: AD-01, AD-03 · UC-AD-01 · FRS-AD-01 · thông báo E-NH01-01, I-AD03-01 · R-AD-01, R-AD-11, R-AD-12a, R-AD-27</p>
+  <div class="row">
+    <div class="screen" style="width:520px;height:400px;">
+      <div class="overlay">
+        <div class="dialog">
+          <h3>Tạo nhóm ẩn danh <span class="n-ann">1</span></h3>
+          <label class="lb">Tên nhóm</label><div class="input" style="color:var(--k);">Hội trà chiều</div>
+          <p class="caption">Thành viên sẽ mang biệt danh là tên một loại quả. Tin nhắn tự xóa sau 15 phút. <span class="n-ann">2</span></p>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><span class="btn sec">Hủy</span><span class="btn">Tạo nhóm</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" style="width:520px;height:400px;">
+      <div class="overlay">
+        <div class="dialog">
+          <h3>Tạo nhóm ẩn danh</h3>
+          <label class="lb">Tên nhóm</label><div class="input err">&nbsp;</div>
+          <div class="errtxt">⚠ Vui lòng nhập tên nhóm (tối đa 100 ký tự). <span class="n-ann">3</span></div>
+          <p class="caption">Thành viên sẽ mang biệt danh là tên một loại quả. Tin nhắn tự xóa sau 15 phút.</p>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><span class="btn sec">Hủy</span><span class="btn">Tạo nhóm</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" style="width:520px;height:400px;">
+      <div class="overlay">
+        <div class="dialog">
+          <h3>Biệt danh của bạn <span class="n-ann">4</span></h3>
+          <div class="center" style="font-size:48px;line-height:1;margin:8px 0;"><span class="emo">🍉</span></div>
+          <p style="margin:0 0 16px;">Bạn đã tham gia nhóm «Hội trà chiều» với biệt danh 🍉 Dưa hấu. Mọi người trong nhóm chỉ thấy bạn là 🍉 Dưa hấu.</p>
+          <div style="display:flex;justify-content:flex-end;"><span class="btn">Vào nhóm</span><span class="n-ann">5</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Chỉ có ô "Tên nhóm" – <strong>không</strong> chọn thành viên lúc tạo (khác SC-06). Người tạo là trưởng nhóm và là thành viên duy nhất; không có tin hệ thống lúc tạo (R-AD-27).</li>
+    <li><span class="n-ann">2</span>Dòng giải thích luật chơi; thời gian tự xóa lấy từ máy chủ.</li>
+    <li><span class="n-ann">3</span>Tên rỗng hoặc dài hơn 100 ký tự sau khi bỏ khoảng trắng hai đầu → E-NH01-01 dưới ô (R-AD-01).</li>
+    <li><span class="n-ann">4</span>Hộp I-AD03-01 hiện sau khi tạo nhóm <strong>và</strong> sau khi đồng ý lời mời (R-AD-12a): biệt danh được cấp ngẫu nhiên, không chọn được.</li>
+    <li><span class="n-ann">5</span>Nút duy nhất "Vào nhóm" → SC-13. Focus đặt sẵn ở nút này.</li>
+  </ol>
+</section>
+
+<!-- ============ SC-12 ============ -->
+<section class="frame" id="ad-invites">
+  <h2><code>SC-12</code> Lời mời của tôi &nbsp;·&nbsp; <code>ST-AD-02</code> Không có lời mời &nbsp;·&nbsp; <code>ST-AD-10</code> Lời mời không còn hiệu lực</h2>
+  <p class="req">Mã yêu cầu: AD-02 · UC-AD-03 · FRS-AD-02 · thông báo I-AD02-03, I-AD02-04, E-CH02-03, E-AD02-03 · R-AD-05, R-AD-07, R-AD-10</p>
+  <div class="row">
+    <div class="screen" style="width:460px;height:360px;">
+      <div class="overlay">
+        <div class="dialog" style="width:420px;">
+          <h3>Lời mời <span class="n-ann">1</span></h3>
+          <div class="item"><span class="al emo">🎭</span><div class="t"><div class="n">Góc chia sẻ</div><div class="p">Bạn được mời vào nhóm ẩn danh</div></div></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;padding:8px 0;"><span class="btn sec sm">Từ chối</span><span class="btn sm">Đồng ý</span><span class="n-ann">2</span></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;"><span class="btn sec">Đóng</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" style="width:460px;height:360px;">
+      <div class="overlay">
+        <div class="dialog" style="width:420px;">
+          <h3>Lời mời</h3>
+          <p>Không có lời mời nào. <span class="n-ann">3</span></p>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;"><span class="btn sec">Đóng</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" style="width:460px;height:360px;">
+      <div class="overlay">
+        <div class="dialog" style="width:420px;">
+          <h3>Lời mời</h3>
+          <div class="banner">⚠ Không tìm thấy hội thoại hoặc bạn không có quyền truy cập. <span class="n-ann">4</span></div>
+          <p>Không có lời mời nào.</p>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;"><span class="btn sec">Đóng</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Hộp thoại trên máy tính, toàn màn hình trên điện thoại. Mỗi lời mời chỉ có tên nhóm và I-AD02-03; <strong>không</strong> có tên hay biệt danh của người mời (R-AD-07).</li>
+    <li><span class="n-ann">2</span>"Đồng ý" → hộp I-AD03-01 → SC-13. Nhóm đủ 50 → E-AD02-03 (ST-AD-11). "Từ chối" → dòng biến mất.</li>
+    <li><span class="n-ann">3</span>ST-AD-02: I-AD02-04; nút "Lời mời" ở SC-10 không có số.</li>
+    <li><span class="n-ann">4</span>ST-AD-10: lời mời đã hết hạn 7 ngày, đã bị hủy hoặc nhóm đã giải tán → E-CH02-03, dòng lời mời biến mất. Cùng một câu cho mọi trường hợp (GR-AD-01).</li>
+  </ol>
+</section>
+
+<!-- ============ SC-14 ============ -->
+<section class="frame" id="ad-info">
+  <h2><code>SC-14</code> Thông tin nhóm ẩn danh – trưởng nhóm / thành viên thường</h2>
+  <p class="req">Mã yêu cầu: AD-02, AD-03, AD-05, AD-06 · UC-AD-02, UC-AD-07, UC-AD-08, UC-AD-09 · FRS SCR-14 · R-AD-13, R-AD-14, R-AD-14a, R-AD-33</p>
+  <div class="row">
+    <div>
+      <p class="sub">Trưởng nhóm nhìn thấy (cột thứ ba, từ 1024 px)</p>
+      <div class="screen" style="width:320px;">
+        <div class="bar"><strong>Thông tin nhóm</strong><span class="grow"></span><span>✕</span></div>
+        <div style="padding:12px;">
+          <p style="margin:0;font-size:18px;font-weight:700;">Hội trà chiều <span class="n-ann">1</span></p>
+          <p style="margin:12px 0 4px;font-weight:600;">Thành viên (4/50) <span class="n-ann">2</span></p>
+        </div>
+        <div class="item"><span class="al emo">🍌</span><div class="t"><div class="n">Chuối</div></div></div>
+        <div class="item"><span class="al emo">🍉</span><div class="t"><div class="n">Dưa hấu (Bạn)</div></div><span class="n-ann">3</span></div>
+        <div class="item"><span class="al lt">S</span><div class="t"><div class="n">Sầu riêng</div></div></div>
+        <div class="item"><span class="al emo">🥭</span><div class="t"><div class="n">Xoài</div></div></div>
+        <div style="padding:12px;" class="stack-btn">
+          <span class="btn sec">Mời thành viên</span>
+          <span class="btn sec">Yêu cầu chờ duyệt (1) <span class="n-ann">4</span></span>
+          <span class="btn sec">Xóa thành viên</span>
+          <span class="btn sec">Xóa toàn bộ hội thoại</span>
+          <span class="btn sec">Chuyển quyền trưởng nhóm <span class="n-ann">5</span></span>
+          <span class="btn">Giải tán nhóm <span class="n-ann">6</span></span>
+          <span class="btn">Rời nhóm</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="sub">Thành viên thường nhìn thấy</p>
+      <div class="screen" style="width:320px;">
+        <div class="bar"><strong>Thông tin nhóm</strong><span class="grow"></span><span>✕</span></div>
+        <div style="padding:12px;">
+          <p style="margin:0;font-size:18px;font-weight:700;">Hội trà chiều</p>
+          <p style="margin:12px 0 4px;font-weight:600;">Thành viên (4/50)</p>
+        </div>
+        <div class="item"><span class="al emo">🍌</span><div class="t"><div class="n">Chuối (Bạn)</div></div></div>
+        <div class="item"><span class="al emo">🍉</span><div class="t"><div class="n">Dưa hấu</div></div><span class="n-ann">7</span></div>
+        <div class="item"><span class="al lt">S</span><div class="t"><div class="n">Sầu riêng</div></div></div>
+        <div class="item"><span class="al emo">🥭</span><div class="t"><div class="n">Xoài</div></div></div>
+        <div style="padding:12px;" class="stack-btn">
+          <span class="btn sec">Mời thành viên <span class="n-ann">8</span></span>
+          <span class="btn">Rời nhóm</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Tên nhóm chỉ để xem: <strong>không</strong> có chức năng đổi tên nhóm ẩn danh.</li>
+    <li><span class="n-ann">2</span>Số thành viên dạng "{n}/50" (R-AD-09).</li>
+    <li><span class="n-ann">3</span>Danh sách <strong>chỉ có biệt danh</strong>, xếp theo tên quả theo thứ tự chữ cái tiếng Việt (R-AD-14a); dòng của mình có "(Bạn)". Không có tên thật, tên đăng nhập, thứ tự vào nhóm hay nút "Xóa" trên từng dòng.</li>
+    <li><span class="n-ann">4</span>Chỉ trưởng nhóm thấy; số đếm là yêu cầu "Chờ bạn duyệt". Mở SC-16.</li>
+    <li><span class="n-ann">5</span>"Xóa thành viên" và "Chuyển quyền trưởng nhóm" chỉ hiện khi nhóm còn ít nhất 1 người khác; bấm thì mở hộp chọn biệt danh (khung SC-17 bên dưới).</li>
+    <li><span class="n-ann">6</span>Nút nguy hiểm (nền đậm): "Giải tán nhóm" (C-AD-07) và "Rời nhóm". Trưởng nhóm bấm "Rời nhóm" → SC-17; thành viên thường → C-AD-04.</li>
+    <li><span class="n-ann">7</span><strong>Không</strong> có nhãn "Trưởng nhóm" ở bất kỳ đâu (R-AD-13): thành viên thường không biết biệt danh nào là trưởng nhóm.</li>
+    <li><span class="n-ann">8</span>Mọi thành viên đều mời được; với thành viên thường, lời mời trở thành đề xuất chờ trưởng nhóm duyệt (R-AD-04).</li>
+  </ol>
+</section>
+
+<!-- ============ SC-15 / SC-16 ============ -->
+<section class="frame" id="ad-invite">
+  <h2><code>SC-15</code> Mời thành viên (hộp thoại) &nbsp;·&nbsp; <code>SC-16</code> Yêu cầu chờ duyệt (trưởng nhóm)</h2>
+  <p class="req">Mã yêu cầu: AD-02 · UC-AD-02, UC-AD-03 · FRS-AD-02 · thông báo I-AD02-01, I-AD02-02, I-AD02-05, E-AD02-01, E-AD02-02, E-AD02-03 · R-AD-04, R-AD-06, R-AD-06a, R-AD-08, R-AD-08a, R-AD-10</p>
+  <div class="row">
+    <div class="screen" style="width:520px;height:440px;">
+      <div class="overlay">
+        <div class="dialog">
+          <h3>Mời thành viên <span class="n-ann">1</span></h3>
+          <div class="input" style="color:var(--k);">ph</div>
+          <div class="item"><span class="av s">Đ</span><div class="t"><div class="n">Phạm Đức Dũng</div><div class="p">dung.pham</div></div><span class="link">Mời</span><span class="n-ann">2</span></div>
+          <div class="item"><span class="av s">H</span><div class="t"><div class="n">Phạm Thu Hà</div><div class="p">ha.pham</div></div><span class="link">Mời</span></div>
+          <div class="errtxt">⚠ Người này đã là thành viên của nhóm. <span class="n-ann">3</span></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px;"><span class="btn sec">Đóng</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" style="width:520px;height:440px;">
+      <div class="overlay">
+        <div class="dialog">
+          <h3>Yêu cầu chờ duyệt <span class="n-ann">4</span></h3>
+          <div class="item"><span class="av s">E</span><div class="t"><div class="n">Võ Văn Em</div><div class="p">Chờ bạn duyệt · Hết hạn sau 6 ngày</div></div></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;padding:4px 0 8px;"><span class="btn sec sm">Từ chối</span><span class="btn sm">Duyệt</span><span class="n-ann">5</span></div>
+          <div class="item"><span class="av s">T</span><div class="t"><div class="n">Ngô Đức Thắng</div><div class="p">Chờ người được mời đồng ý · Hết hạn sau 3 ngày</div></div></div>
+          <div style="display:flex;justify-content:flex-end;padding:4px 0 8px;"><span class="btn sec sm">Hủy lời mời</span><span class="n-ann">6</span></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;"><span class="btn sec">Đóng</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>SC-15 dùng lại ô tìm của SC-05 (từ 2 ký tự, không phân biệt hoa thường). Kết quả <strong>không</strong> đánh dấu "Đã là thành viên" để không lộ ai đang ở trong nhóm.</li>
+    <li><span class="n-ann">2</span>Bấm vào dòng là gửi ngay. Trưởng nhóm thấy hộp thông báo nhỏ I-AD02-01; thành viên thường luôn thấy I-AD02-02, kể cả khi người được chọn đã là thành viên hoặc đã có lời mời chờ (R-AD-06a).</li>
+    <li><span class="n-ann">3</span>Chỉ trưởng nhóm gặp lỗi E-AD02-01 (đã là thành viên), E-AD02-02 (đang có lời mời chờ), E-AD02-03 (đủ 50, ST-AD-11).</li>
+    <li><span class="n-ann">4</span>SC-16 – <strong>ngoại lệ duy nhất</strong> có tên thật (X-AD-03): trưởng nhóm thấy avatar chữ cái và tên hiển thị của người được mời. Không hiện ai đề xuất. Chỉ có lời mời đang chờ, còn hạn (R-AD-08a). Trống → I-AD02-05.</li>
+    <li><span class="n-ann">5</span>Dòng "Chờ bạn duyệt" (đề xuất của thành viên thường): "Duyệt" → lời mời gửi tới người được mời, hạn đặt lại 7 ngày; "Từ chối" → người được đề xuất không bao giờ thấy lời mời.</li>
+    <li><span class="n-ann">6</span>Dòng "Chờ người được mời đồng ý": chỉ có "Hủy lời mời" (R-AD-10). "Hết hạn sau {n} ngày" làm tròn lên.</li>
+  </ol>
+</section>
+
+<!-- ============ SC-17 / chọn biệt danh ============ -->
+<section class="frame" id="ad-leave">
+  <h2><code>SC-17</code> Rời nhóm của trưởng nhóm &nbsp;·&nbsp; <code>ST-AD-13</code> Chỉ còn trưởng nhóm &nbsp;·&nbsp; Hộp chọn biệt danh (C-AD-03, C-AD-06)</h2>
+  <p class="req">Mã yêu cầu: AD-05, AD-06 · UC-AD-07, UC-AD-08, UC-AD-09 · FRS-AD-05, FRS-AD-06 · thông báo C-AD-03, C-AD-05, C-AD-06, C-AD-07, E-AD06-02 · R-AD-26, R-AD-29, R-AD-30, R-AD-31</p>
+  <div class="row">
+    <div class="screen" style="width:500px;height:480px;">
+      <div class="overlay">
+        <div class="dialog" style="width:460px;">
+          <h3>Rời nhóm <span class="n-ann">1</span></h3>
+          <p style="margin:0 0 8px;font-size:14px;">Bạn là trưởng nhóm. Trước khi rời nhóm, hãy chuyển quyền cho một thành viên khác hoặc giải tán nhóm.</p>
+          <div class="radio"><i class="on"></i><div><strong>Chuyển quyền rồi rời nhóm</strong>
+            <div class="item" style="padding:6px 4px;"><span class="radio" style="margin:0;"><i class="on"></i></span><span class="al emo">🍌</span>Chuối</div>
+            <div class="item" style="padding:6px 4px;"><span class="radio" style="margin:0;"><i></i></span><span class="al lt">S</span>Sầu riêng</div>
+            <div class="item" style="padding:6px 4px;"><span class="radio" style="margin:0;"><i></i></span><span class="al emo">🥭</span>Xoài <span class="n-ann">2</span></div>
+          </div></div>
+          <div class="radio"><i></i><div><strong>Giải tán nhóm</strong><div class="caption">Mọi tin và thành viên sẽ bị xóa. Không thể khôi phục.</div></div></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><span class="btn sec">Hủy</span><span class="btn">Chuyển quyền và rời nhóm</span><span class="n-ann">3</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" style="width:460px;height:480px;">
+      <div class="overlay">
+        <div class="dialog" style="width:420px;">
+          <h3>Rời nhóm</h3>
+          <p style="margin:0 0 8px;font-size:14px;">Bạn là trưởng nhóm. Trước khi rời nhóm, hãy chuyển quyền cho một thành viên khác hoặc giải tán nhóm.</p>
+          <div class="radio"><i class="on"></i><div><strong>Giải tán nhóm</strong><div class="caption">Mọi tin và thành viên sẽ bị xóa. Không thể khôi phục.</div></div></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><span class="btn sec">Hủy</span><span class="btn">Giải tán nhóm</span><span class="n-ann">4</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" style="width:460px;height:480px;">
+      <div class="overlay">
+        <div class="dialog" style="width:420px;">
+          <h3>Chuyển quyền trưởng nhóm <span class="n-ann">5</span></h3>
+          <div class="item" style="padding:6px 4px;"><span class="radio" style="margin:0;"><i class="on"></i></span><span class="al emo">🍌</span>Chuối</div>
+          <div class="item" style="padding:6px 4px;"><span class="radio" style="margin:0;"><i></i></span><span class="al lt">S</span>Sầu riêng</div>
+          <div class="item" style="padding:6px 4px;"><span class="radio" style="margin:0;"><i></i></span><span class="al emo">🥭</span>Xoài</div>
+          <div class="errtxt">⚠ Biệt danh đã chọn không còn là thành viên của nhóm. Vui lòng chọn lại. <span class="n-ann">6</span></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><span class="btn sec">Hủy</span><span class="btn">Chuyển quyền</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>SC-17 mở khi trưởng nhóm bấm "Rời nhóm". Lời dẫn C-AD-05; <strong>bắt buộc</strong> chọn một trong hai cách (R-AD-29), không có cách "rời luôn".</li>
+    <li><span class="n-ann">2</span>Danh sách biệt danh (không có chính mình), xếp theo tên quả.</li>
+    <li><span class="n-ann">3</span>Chữ trên nút xác nhận đổi theo lựa chọn: "Chuyển quyền và rời nhóm" / "Giải tán nhóm". Chọn giải tán thì có thêm hộp nhắc C-AD-07 trước khi xóa.</li>
+    <li><span class="n-ann">4</span>ST-AD-13: nhóm chỉ còn trưởng nhóm → chỉ có lựa chọn "Giải tán nhóm" (R-AD-30).</li>
+    <li><span class="n-ann">5</span>Hộp chọn biệt danh dùng chung cho "Xóa thành viên" (nút "Xóa" → C-AD-03) và "Chuyển quyền trưởng nhóm" (nút "Chuyển quyền" → C-AD-06, không rời nhóm, R-AD-31). Bước xác nhận đặt focus sẵn ở "Hủy".</li>
+    <li><span class="n-ann">6</span>ST-AD-12: biệt danh vừa rời hoặc vừa bị xóa → E-AD06-02, không có gì thay đổi, danh sách biệt danh tải lại.</li>
+  </ol>
+</section>
+
+<!-- ============ ST-AD ============ -->
+<section class="frame" id="ad-states">
+  <h2><code>ST-AD-03</code> Nhóm chưa có tin &nbsp;·&nbsp; <code>ST-AD-04</code> Sắp hết hạn &nbsp;·&nbsp; <code>ST-AD-05</code> Gửi quá nhanh &nbsp;·&nbsp; <code>ST-AD-06</code> Tin quá dài &nbsp;·&nbsp; <code>ST-AD-07/08/09</code> Bị xóa / giải tán / nhận quyền</h2>
+  <p class="req">Mã yêu cầu: AD-04, AD-05, AD-06 · thông báo I-AD04-02, I-AD04-03, E-AD04-01, E-AD04-02, I-NH03, I-AD06-01, I-AD06-02, S-AD-05 · R-AD-16, R-AD-21, R-AD-25, R-AD-26, R-AD-29b, R-AD-32</p>
+  <div class="row">
+    <div>
+      <p class="sub">ST-AD-03 – chưa có tin · S-AD-05 sau khi xóa toàn bộ</p>
+      <div class="screen" style="width:420px;height:300px;display:flex;flex-direction:column;">
+        <div class="warnband" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚠ Bạn đang ẩn danh dưới tên một loại quả. Tin nhắn tự xóa sau 15 phút…</div>
+        <div class="msgs" style="justify-content:center;">
+          <p class="center" style="color:var(--d);">Chưa có tin nhắn nào. Tin nhắn trong nhóm tự xóa sau 15 phút. <span class="n-ann">1</span></p>
+          <div class="sys">Trưởng nhóm đã xóa lịch sử trò chuyện · còn 15 phút <span class="n-ann">2</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="sub">ST-AD-04 sắp hết hạn · ST-AD-05 / ST-AD-06 ô soạn</p>
+      <div class="screen" style="width:460px;height:380px;display:flex;flex-direction:column;">
+        <div class="msgs">
+          <div class="g"><span class="al emo">🍌</span><div><div class="who">🍌 Chuối</div><div class="b ot" style="opacity:.6;">Ai còn ở văn phòng không?<span class="tm">08:58 · còn dưới 1 phút</span></div></div><span class="n-ann">3</span></div>
+        </div>
+        <div class="composer" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;gap:8px;align-items:flex-end;"><div class="input area" style="color:var(--k);">Thêm một tin nữa nhé</div><span class="btn">Gửi</span></div>
+          <span class="errtxt">⚠ Bạn gửi quá nhanh. Mỗi người chỉ gửi được tối đa 10 tin mỗi phút trong một nhóm. <span class="n-ann">4</span></span>
+        </div>
+        <div class="composer" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;gap:8px;align-items:flex-end;"><div class="input area input err" style="color:var(--k);">(đoạn văn rất dài…)</div><span class="btn dis">Gửi</span></div>
+          <div style="display:flex;justify-content:space-between;"><span class="errtxt">⚠ Tin nhắn vượt quá 2.000 ký tự.</span><span class="counter over">2.001/2.000</span><span class="n-ann">5</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="sub">ST-AD-07 / ST-AD-08 / ST-AD-09</p>
+      <div class="screen" style="width:420px;height:300px;padding:12px;display:flex;flex-direction:column;gap:12px;">
+        <div class="banner">ⓘ Bạn không còn là thành viên của nhóm này. <span class="n-ann">6</span></div>
+        <div class="banner">ⓘ Nhóm ẩn danh «CLB cầu lông» đã bị giải tán. <span class="n-ann">7</span></div>
+        <div class="banner soft">✓ Bạn đã trở thành trưởng nhóm. <span class="n-ann">8</span></div>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>ST-AD-03: I-AD04-03 giữa khung tin; tạo nhóm xong luôn ở trạng thái này.</li>
+    <li><span class="n-ann">2</span>Xóa toàn bộ hội thoại (C-AD-02): mọi người chỉ còn thấy đúng một dòng S-AD-05 (R-AD-25).</li>
+    <li><span class="n-ann">3</span>ST-AD-04: dưới 60 giây hiện "còn dưới 1 phút" (I-AD04-02), chữ màu phụ; tới hạn thì tin mờ dần 300 ms rồi biến mất.</li>
+    <li><span class="n-ann">4</span>ST-AD-05: quá 10 tin/phút trong cùng một nhóm → E-AD04-01 dưới ô soạn; nội dung <strong>được giữ lại</strong> trong ô để gửi sau.</li>
+    <li><span class="n-ann">5</span>ST-AD-06: bộ đếm hiện từ 1.800 ký tự; vượt 2.000 thì E-AD04-02 và nút "Gửi" bị khóa.</li>
+    <li><span class="n-ann">6</span>ST-AD-07: bị trưởng nhóm xóa khi đang mở nhóm → I-NH03, về SC-03, nhóm biến khỏi SC-10.</li>
+    <li><span class="n-ann">7</span>ST-AD-08: nhóm bị giải tán → I-AD06-02 ở mọi thành viên; lời mời đang chờ của nhóm cũng biến mất.</li>
+    <li><span class="n-ann">8</span>ST-AD-09: chỉ người nhận quyền thấy I-AD06-01; các nút trưởng nhóm hiện ngay ở SC-13, SC-14. Người khác chỉ thấy tin hệ thống S-AD-04.</li>
+  </ol>
+</section>
+
+<!-- ============ AD mobile ============ -->
+<section class="frame" id="ad-mobile">
+  <h2><code>SC-10-M</code> Mục "Nhóm ẩn danh" và <code>SC-13-M</code> Nhóm ẩn danh – điện thoại (khung 390 px)</h2>
+  <p class="req">Mã yêu cầu: AD-01, AD-04, NFR-11 · 10-ui-ux.md mục 3.16.8</p>
+  <div class="row">
+    <div class="screen mobile">
+      <div class="bar"><strong>Chat nội bộ</strong><span class="badge">5</span><span class="grow"></span><span class="av s">A</span></div>
+      <div style="padding:10px 12px;display:flex;gap:8px;border-bottom:1px solid var(--d);"><div class="input grow">Tìm đồng nghiệp…</div><span class="btn sec sm">+ Nhóm</span></div>
+      <div class="item"><span class="av">B</span><div class="t"><div class="n">Trần Thị Bình</div><div class="p">Bạn: Chiều nay họp lúc 14 giờ nhé</div></div><div class="time">09:12</div></div>
+      <div class="item unread"><span class="av">D</span><div class="t"><div class="n">Dự án Website</div><div class="p">Chi: Phần chân trang ổn rồi</div></div><div><div class="time">09:05</div><span class="badge">2</span></div></div>
+      <div class="grow"></div>
+      <div class="sec-t"><span>▾</span>Nhóm ẩn danh <span class="dot"></span><span class="n-ann">1</span><span class="grow"></span><span class="btn sec sm">Lời mời (1)</span></div>
+      <div class="item"><span class="al emo">🎭</span><div class="t"><div class="n">Hội trà chiều</div></div></div>
+      <div class="item"><span class="al emo">🎭</span><div class="t"><div class="n">CLB cầu lông</div></div><span class="dot"></span></div>
+      <div style="padding:8px 12px;"><span class="btn sec sm">+ Tạo nhóm ẩn danh</span></div>
+    </div>
+    <div class="screen mobile">
+      <div class="bar"><span>←</span><span class="n-ann">2</span><div><strong>Hội trà chiều</strong><div style="font-size:13px;">Bạn là <span class="emo">🍉</span> Dưa hấu</div></div><span class="grow"></span><span class="btn sec sm">ⓘ</span></div>
+      <div class="warnband"><div class="clamp warnband" style="padding:0;border:0;">⚠ Bạn đang ẩn danh dưới tên một loại quả. Tin nhắn tự xóa sau 15 phút. Trưởng nhóm biết ai được mời vào nhóm, nhưng không ai biết tin nào do ai gửi. Nhóm dùng để giải trí – hãy giữ lời lẽ lịch sự.</div><span class="link">Xem thêm</span> <span class="n-ann">3</span></div>
+      <div class="msgs">
+        <div class="g"><span class="al emo">🍌</span><div><div class="who">🍌 Chuối</div><div class="b ot" style="max-width:240px;">Trưa nay ăn bún chả không cả nhà?<span class="tm">09:05 · còn 6 phút</span></div></div></div>
+        <div class="b me" style="max-width:260px;"><span style="font-size:12px;font-weight:600;display:block;">Bạn</span>Cho mình một suất nhé.<span class="tm">09:12 · còn 13 phút</span></div>
+      </div>
+      <div class="composer"><div class="input area">Nhập tin nhắn…</div><span class="btn">Gửi</span></div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li><span class="n-ann">1</span>Dưới 768 px, "Nhóm ẩn danh" là một mục có thể thu gọn (▾/▸) trong SC-03-M; chấm "có tin mới" vẫn hiện khi đã thu gọn.</li>
+    <li><span class="n-ann">2</span>Mở nhóm thì SC-13 chiếm toàn màn hình, có nút "←" về SC-03-M; ⓘ mở SC-14 thành trang riêng. SC-11, SC-15, SC-17 là hộp thoại toàn màn hình.</li>
+    <li><span class="n-ann">3</span>Dải cảnh báo thu còn 2 dòng; "Xem thêm" mở đủ câu, nhưng <strong>không</strong> đóng hẳn được (X-AD-02).</li>
+  </ol>
+</section>
+
+<!-- ============ Approval ============ -->
+<section class="frame" id="approve">
+  <h2>Danh sách tự kiểm tra wireframe</h2>
+  <p class="req">Dự án <strong>không</strong> áp dụng bước ký duyệt wireframe (OQ-48, <code>docs/10-ui-ux.md</code> mục 3.7.1). Danh sách dưới đây để người sửa wireframe tự rà.</p>
+  <table class="appr">
+    <tr><th>#</th><th>Câu hỏi kiểm tra</th></tr>
+    <tr><td>W1</td><td>Đủ các màn hình và trạng thái (SC-01 → SC-09, ST-01 → ST-15)?</td></tr>
+    <tr><td>W2</td><td>Đi được trọn hành trình đăng ký → đăng nhập → chat → nhóm → đăng xuất?</td></tr>
+    <tr><td>W3</td><td>Số chưa đọc luôn nhìn thấy (ST-05, tiêu đề tab)?</td></tr>
+    <tr><td>W4</td><td>Thành viên thường không thấy nút của trưởng nhóm (SC-07)?</td></tr>
+    <tr><td>W5</td><td>Tin gửi lỗi có nút "Gửi lại" rõ ràng (ST-09)?</td></tr>
+    <tr><td>W6</td><td>Bố cục điện thoại (SC-03-M, SC-04-M) dùng được bằng một tay?</td></tr>
+    <tr><td>W7</td><td>Phần MVP không có thành phần nào của phần mở rộng (đã xem, online, emoji, file…)?</td></tr>
+    <tr><td>W8</td><td>AD: đủ SC-10 → SC-17 và ST-AD-01 → ST-AD-13 (ST-AD-14 dùng lại ST-04/06/07/09)?</td></tr>
+    <tr><td>W9</td><td>AD: ngoài SC-16 của trưởng nhóm, không nơi nào trong SC-13, SC-14 lộ tên thật, tên đăng nhập, nhãn "Trưởng nhóm" hay thứ tự vào nhóm (X-AD-03)?</td></tr>
+    <tr><td>W10</td><td>AD: luôn thấy "Bạn là {biệt danh}", dải cảnh báo và thời gian còn lại của từng tin (X-AD-01, X-AD-02, X-AD-04)?</td></tr>
+    <tr><td>W11</td><td>AD: mọi thao tác không lùi lại được đều có hộp xác nhận C-AD-01 → C-AD-07 (X-AD-05)?</td></tr>
+  </table>
+</section>
+
+</main>
+</body>
+</html>

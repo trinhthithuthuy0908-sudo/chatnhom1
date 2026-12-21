@@ -1,0 +1,20 @@
+{
+  "name": "@chat/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lược đồ kiểm tra dữ liệu, danh mục thông báo, kiểu dùng chung cho client và server (LLD 3.2)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "2.1.9"
+  }
+}

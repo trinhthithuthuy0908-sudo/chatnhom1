@@ -1,0 +1,351 @@
+/* Design token theo docs/10-ui-ux.md mục 3.11; quy tắc thành phần theo mục 3.12.
+   Không tự thêm màu hay cỡ chữ ngoài danh sách. */
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #f3f4f6;
+  --bg-selected: #dbeafe;
+  --text: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --border: #d1d5db;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --focus: #2563eb;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --badge: #dc2626;
+  --success-text: #166534;
+  --success-bg: #dcfce7;
+  --disabled-text: #6b7280;
+  --disabled-bg: #e5e7eb;
+  --avatar-1: #1d4ed8;
+  --avatar-2: #047857;
+  --avatar-3: #6d28d9;
+  --avatar-4: #b45309;
+  --avatar-5: #be185d;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --fs-xs: 0.75rem;   /* 12px */
+  --fs-sm: 0.875rem;  /* 14px */
+  --fs-md: 1rem;      /* 16px */
+  --fs-lg: 1.25rem;   /* 20px */
+  --fs-xl: 1.5rem;    /* 24px */
+
+  --space-05: 4px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+  --shadow-dialog: 0 8px 24px rgba(17, 24, 39, 0.16);
+  --motion-fast: 150ms ease-out;
+  --touch: 44px;
+  --sidebar: 320px;
+
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: 1.5; /* V-03 */
+  color: var(--text);
+  background: var(--bg);
+}
+h1 { font-size: var(--fs-xl); line-height: 1.5; margin: 0 0 var(--space-3); }
+h2 { font-size: var(--fs-lg); line-height: 1.5; margin: 0; }
+a { color: var(--primary); }
+
+/* A-02: viền focus 2px, cách 2px, cho mọi thành phần bấm được */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Nút ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  min-height: var(--touch); min-width: var(--touch); padding: 0 var(--space-2);
+  border-radius: var(--radius-sm); border: 1px solid transparent;
+  font: inherit; cursor: pointer; text-decoration: none;
+  transition: background-color var(--motion-fast), border-color var(--motion-fast);
+}
+.btn-primary { background: var(--primary); color: #fff; font-weight: 500; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary:disabled { background: var(--disabled-bg); color: var(--disabled-text); cursor: not-allowed; }
+.btn-ghost { background: transparent; color: var(--text); }
+.btn-ghost:hover { background: var(--bg-subtle); }
+.spinner {
+  width: 16px; height: 16px; border-radius: var(--radius-full);
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Ô nhập ---------- */
+.field { display: flex; flex-direction: column; gap: var(--space-05); margin-bottom: var(--space-2); }
+.field label { font-weight: 500; }
+.input {
+  width: 100%; min-height: var(--touch); padding: 0 var(--space-2);
+  font: inherit; font-size: var(--fs-md); /* ≥16px để Safari iPhone không tự phóng to */
+  color: var(--text); background: var(--bg);
+  border: 1px solid var(--text-muted); border-radius: var(--radius-sm);
+}
+.input::placeholder { color: var(--text-muted); }
+.input:hover { border-color: var(--text-secondary); }
+.input:focus-visible { outline: none; border: 2px solid var(--focus); padding: 0 calc(var(--space-2) - 1px); }
+.input[readonly] { background: var(--disabled-bg); color: var(--text-secondary); }
+.input[aria-invalid='true'] { border: 2px solid var(--danger); padding: 0 calc(var(--space-2) - 1px); }
+.field-error { margin: 0; font-size: var(--fs-sm); color: var(--danger); }
+.input-with-button { display: flex; gap: var(--space-1); }
+.input-with-button .input { flex: 1; }
+
+/* ---------- Dải thông báo, toast ---------- */
+.banner {
+  display: flex; gap: var(--space-1); align-items: flex-start;
+  padding: var(--space-1) var(--space-2); margin-bottom: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+.banner-error { background: var(--danger-bg); color: var(--danger); }
+.toast-region {
+  position: fixed; right: var(--space-2); bottom: var(--space-2); z-index: 20;
+  display: flex; flex-direction: column; gap: var(--space-1);
+}
+.toast {
+  background: var(--success-bg); color: var(--success-text);
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); box-shadow: var(--shadow-dialog);
+}
+@media (max-width: 767px) {
+  .toast-region { left: var(--space-2); right: var(--space-2); }
+}
+
+/* ---------- SC-01, SC-02 ---------- */
+.auth-page { min-height: 100%; display: grid; place-items: center; padding: var(--space-4) var(--space-2); background: var(--bg-subtle); }
+.auth-card {
+  width: 100%; max-width: 400px; padding: var(--space-4);
+  background: var(--bg); border-radius: var(--radius-md); box-shadow: var(--shadow-dialog);
+}
+.auth-card .btn-primary { width: 100%; margin-top: var(--space-1); }
+.auth-switch { text-align: center; margin: var(--space-2) 0 0; }
+
+/* ---------- SC-03: khung chính ---------- */
+.app-shell { display: grid; grid-template-columns: var(--sidebar) 1fr; height: 100%; }
+.sidebar { display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--bg-subtle); min-width: 0; }
+.main-pane { min-width: 0; overflow: auto; }
+.app-header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-1);
+  padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border); background: var(--bg);
+}
+.app-name { font-weight: 700; font-size: var(--fs-lg); }
+.account-menu { position: relative; }
+.account-button { padding: 0 var(--space-1); }
+.account-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + var(--space-05)); z-index: 10;
+  list-style: none; margin: 0; padding: var(--space-05) 0; min-width: 180px;
+  background: var(--bg); border-radius: var(--radius-md); box-shadow: var(--shadow-dialog);
+}
+.menu a, .menu button {
+  display: flex; align-items: center; width: 100%; min-height: var(--touch); padding: 0 var(--space-2);
+  background: none; border: 0; font: inherit; color: var(--text); text-decoration: none; cursor: pointer; text-align: left;
+}
+.menu a:hover, .menu button:hover { background: var(--bg-subtle); }
+
+.search { position: relative; padding: var(--space-2); }
+.search-results {
+  margin-top: var(--space-1); background: var(--bg); border-radius: var(--radius-md); box-shadow: var(--shadow-dialog);
+  max-height: 60vh; overflow: auto;
+}
+.search-results ul { list-style: none; margin: 0; padding: var(--space-05) 0; }
+.hint { margin: 0; padding: var(--space-2); font-size: var(--fs-sm); color: var(--text-secondary); }
+.error-text { color: var(--danger); }
+.user-row { display: flex; align-items: center; gap: var(--space-2); min-height: 56px; padding: var(--space-1) var(--space-2); }
+.user-row-text { display: flex; flex-direction: column; min-width: 0; }
+.user-row-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-row-sub { font-size: var(--fs-sm); color: var(--text-secondary); }
+
+.conversation-list { flex: 1; overflow: auto; }
+.empty-state { margin: var(--space-6) var(--space-2) 0; text-align: center; color: var(--text-secondary); }
+.welcome { padding: var(--space-6) var(--space-3); text-align: center; color: var(--text-secondary); }
+
+.avatar {
+  flex: none; display: inline-grid; place-items: center; border-radius: var(--radius-full);
+  color: #fff; font-weight: 700; line-height: 1;
+}
+.avatar-sm { width: 32px; height: 32px; font-size: var(--fs-sm); }
+.avatar-md { width: 40px; height: 40px; font-size: var(--fs-md); }
+.avatar-lg { width: 72px; height: 72px; font-size: var(--fs-xl); }
+
+/* ---------- SC-08, SC-09 ---------- */
+.panel { max-width: 560px; }
+.panel-header { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border); min-height: 61px; }
+.back-link { display: none; font-size: var(--fs-lg); }
+.panel-body { padding: var(--space-3) var(--space-2); }
+.profile-avatar { margin-bottom: var(--space-2); }
+.page-loading { height: 100%; }
+
+/* ---------- VS-2: SC-03 danh sách hội thoại, badge (UI/UX 3.12; ST-05) ---------- */
+.badge {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: var(--radius-full); background: var(--badge); color: #fff;
+  font-size: var(--fs-xs); font-weight: 700; line-height: 1;
+}
+.app-name { display: inline-flex; align-items: center; gap: var(--space-1); }
+.conv-list { list-style: none; margin: 0; padding: 0; }
+.conv-row {
+  display: flex; align-items: center; gap: var(--space-2); min-height: 72px; padding: var(--space-1) var(--space-2);
+  color: var(--text); text-decoration: none; background: var(--bg-subtle);
+}
+.conv-row:hover { background: var(--bg); }
+.conv-row.active { background: var(--bg-selected); }
+.conv-row:focus-visible { outline-offset: -2px; }
+.conv-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.conv-top, .conv-bottom { display: flex; align-items: center; gap: var(--space-1); }
+.conv-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-time { flex: none; font-size: var(--fs-xs); color: var(--text-muted); }
+.conv-preview { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-row.has-unread .conv-name, .conv-row.has-unread .conv-preview { font-weight: 700; color: var(--text); }
+.user-row-button { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.user-row-button:hover { background: var(--bg-subtle); }
+.user-row-button:disabled { cursor: default; background: transparent; }
+.user-row-button:disabled .user-row-sub { font-style: italic; }
+.user-row-action { margin-left: auto; color: var(--primary); font-weight: 600; font-size: var(--fs-sm); }
+
+/* ---------- VS-2: SC-04 hội thoại ---------- */
+.main-pane:has(.conversation) { overflow: hidden; }
+.conversation { display: flex; flex-direction: column; height: 100%; }
+.conversation .panel-header { flex: none; }
+.message-list { flex: 1; overflow-y: auto; padding: var(--space-2); }
+.history-status { display: flex; justify-content: center; min-height: var(--touch); align-items: center; }
+.messages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.msg { display: flex; flex-direction: column; max-width: 75%; }
+.msg-mine { align-self: flex-end; align-items: flex-end; }
+.msg-other { align-self: flex-start; align-items: flex-start; }
+.bubble { padding: var(--space-1) var(--space-2); border-radius: var(--radius-lg); background: var(--bg-subtle); }
+.msg-mine .bubble { background: var(--primary); color: #fff; }
+/* CH-02 R2: hiển thị đúng nguyên văn, giữ xuống dòng và khoảng trắng */
+.msg-content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-meta { display: block; font-size: var(--fs-xs); opacity: 0.8; text-align: right; }
+.msg-failed .bubble { border: 2px solid var(--danger); }
+.msg-error { margin: var(--space-05) 0 0; font-size: var(--fs-sm); color: var(--danger); }
+.composer { flex: none; border-top: 1px solid var(--border); padding: var(--space-1) var(--space-2); }
+.composer-row { display: flex; gap: var(--space-1); align-items: flex-end; }
+.composer-input {
+  flex: 1; height: auto; min-height: var(--touch); max-height: calc(6 * 1.5em + 2 * var(--space-1));
+  padding-top: var(--space-1); padding-bottom: var(--space-1); resize: none; field-sizing: content; font: inherit;
+}
+.composer-counter { margin: var(--space-05) 0 0; font-size: var(--fs-sm); color: var(--text-secondary); text-align: right; }
+
+/* ---------- VS-3: nhóm – SC-06 hộp thoại, SC-07, tin hệ thống (UI/UX 3.12) ---------- */
+.sidebar-actions { padding: 0 var(--space-2) var(--space-1); }
+.dialog-backdrop {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: var(--space-2);
+  background: rgba(17, 24, 39, 0.5);
+}
+.dialog {
+  width: 100%; max-width: 480px; max-height: calc(100% - 2 * var(--space-2)); overflow: auto;
+  background: var(--bg); border-radius: var(--radius-md); box-shadow: var(--shadow-dialog); padding: var(--space-3);
+}
+.dialog h2 { margin-bottom: var(--space-2); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-1); margin-top: var(--space-2); }
+.picker { display: flex; flex-direction: column; gap: var(--space-05); }
+.picker label { font-weight: 500; }
+.picker-results ul { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-05); padding: 0 0 0 var(--space-1);
+  background: var(--bg-selected); border-radius: var(--radius-full); font-size: var(--fs-sm);
+}
+.chip-remove {
+  min-width: var(--touch); min-height: 32px; border: 0; background: transparent; cursor: pointer;
+  font-size: var(--fs-md); color: var(--text);
+}
+.group-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-1);
+  padding: 0 var(--space-2); border-bottom: 1px solid var(--border);
+}
+.hint-inline { font-size: var(--fs-sm); color: var(--text-secondary); }
+.msg-system {
+  align-self: center; max-width: 90%; text-align: center; font-size: var(--fs-sm); color: var(--text-secondary);
+  padding: var(--space-05) 0;
+}
+.msg-with-avatar { display: flex; align-items: flex-end; gap: var(--space-1); }
+.msg-sender { display: block; font-size: var(--fs-xs); font-weight: 700; color: var(--text-secondary); }
+.member-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; }
+.member-list .user-row { padding-left: 0; padding-right: 0; }
+.member-list .user-row-text { flex: 1; }
+.role-tag {
+  flex: none; font-size: var(--fs-xs); font-weight: 700; color: var(--primary);
+  background: var(--bg-selected); border-radius: var(--radius-full); padding: 2px var(--space-1);
+}
+.group-name-row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.group-name { margin: 0; font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.add-member { margin-top: var(--space-2); }
+.danger-text { color: var(--danger); }
+
+/* UI/UX 3.8: dưới 768px một cột – danh sách hoặc khung nội dung */
+@media (max-width: 767px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .app-shell .main-pane { display: none; }
+  .app-shell.has-panel .sidebar { display: none; }
+  .app-shell.has-panel .main-pane { display: block; }
+  .back-link { display: inline-flex; }
+  .welcome { display: none; }
+}
+
+/* A-08: tôn trọng cài đặt giảm chuyển động */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+.rename-form { flex: 1; margin: 0; }
+
+/* AD – Nhóm chat ẩn danh (UI/UX 3.16) */
+.anon-section { flex: none; max-height: 40%; overflow: auto; border-top: 1px solid var(--border); }
+.anon-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); padding: var(--space-1) var(--space-2) 0; }
+.anon-head h2 { font-size: var(--fs-md); }
+.anon-row { min-height: 48px; }
+.anon-mask { flex: none; width: 32px; text-align: center; font-size: var(--fs-lg); }
+.alias-avatar { flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
+.alias-avatar.avatar { border-radius: var(--radius-full); color: #fff; font-size: var(--fs-sm); font-weight: 700; }
+.alias-emoji { font-size: var(--fs-lg); }
+.anon-group-title { flex: 1; min-width: 0; }
+.anon-you { display: flex; align-items: center; gap: var(--space-1); margin: 0; font-weight: 500; }
+.anon-warning {
+  margin: 0; padding: var(--space-1) var(--space-2); font-size: var(--fs-sm);
+  background: var(--bg-subtle); color: var(--text-secondary); border-bottom: 1px solid var(--border);
+}
+.anon-dot {
+  display: inline-block; flex: none; width: 10px; height: 10px; margin-left: var(--space-1);
+  border-radius: var(--radius-full); background: var(--primary); vertical-align: middle;
+}
+.anon-row .anon-dot { margin-left: auto; }
+.anon-system { font-style: italic; }
+.anon-group .msg-mine .msg-sender { color: inherit; }
+.anon-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.btn-danger { background: var(--danger); color: #fff; font-weight: 500; }
+.btn-danger:hover { background: var(--danger); filter: brightness(0.9); }
+/* AD-05: nút "Xóa" trên từng tin (chỉ trưởng nhóm); AD-05, AD-06: hộp chọn biệt danh, SC-17 */
+.anon-group .msg-delete {
+  min-height: 28px; padding: 0 var(--space-1); font-size: var(--fs-xs); color: var(--text-secondary);
+}
+.anon-group .msg-delete:hover { color: var(--danger); }
+.anon-group .msg-mine .msg-with-avatar, .anon-group .msg-mine > div { display: flex; flex-direction: row-reverse; align-items: flex-end; gap: var(--space-05); }
+.alias-pick { border: 0; margin: var(--space-1) 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.alias-pick legend { font-size: var(--fs-sm); color: var(--text-secondary); margin-bottom: var(--space-05); }
+.alias-option { cursor: pointer; gap: var(--space-1); }
+.leave-choices { border: 0; margin: var(--space-1) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.leave-choice > label { font-weight: 500; cursor: pointer; }
+.leave-choice .alias-pick { margin-left: var(--space-3); }
+.invite-row .user-row-text { flex: 1; }
+.row-actions { flex: none; display: flex; gap: var(--space-05); }
+.joined-text { margin: 0; overflow-wrap: anywhere; }

@@ -1,0 +1,25 @@
+# Thư viện
+node_modules/
+
+# Bí mật và cấu hình máy (HLD G-07) – chỉ đưa .env.example lên Git
+.env
+.env.*
+!.env.example
+
+# Dữ liệu thật: tệp SQLite và nhật ký WAL (HLD 3.7.1, G-07)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Kết quả đóng gói, báo cáo
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+
+# Kết quả build cục bộ của Vercel CLI
+.vercel/

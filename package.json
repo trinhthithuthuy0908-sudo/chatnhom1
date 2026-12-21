@@ -1,0 +1,28 @@
+{
+  "name": "chat-mvp-nhom-1",
+  "private": true,
+  "type": "module",
+  "description": "Ứng dụng chat nội bộ (MVP) – Nhóm 1",
+  "engines": {
+    "node": "22.x"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "db:migrate": "npm run db:migrate -w server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run typecheck && npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm run test --workspaces --if-present",
+    "vercel-build": "npm run build && node scripts/build-vercel-function.mjs && npm run vercel:migrate -w server"
+  },
+  "devDependencies": {
+    "concurrently": "9.1.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.6.3"
+  }
+}

@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat nội bộ</title>
+<!--
+  UI design (high-fidelity, prototype tương tác) – Ứng dụng chat nội bộ (MVP) – Nhóm 1
+  Tệp: docs/ui-design/ui-design.html · Phiên bản 2.1
+  Gồm: prototype SC-01..SC-09 và ST-01..ST-15 (bảng thử nghiệm bên trái gọi từng màn hình, trạng thái);
+       phần mở rộng AD – Nhóm chat ẩn danh: SC-10..SC-17 và ST-AD-01..ST-AD-14 (10-ui-ux.md mục 3.16);
+       bảng design token (mục 3.11); xem trong khung máy tính / máy tính bảng / điện thoại.
+  Dựa trên: docs/10-ui-ux.md (mục 3.3–3.13, 3.15, 3.16), docs/03-frs.md bản 0.4 (mục 3.1, 3.2, 3.4, 3.6, FRS-13, FRS-14,
+            mục 3.8–3.10 phần AD), docs/wireframes/wireframe.html, các bước giao diện trong docs/11-test-cases.md.
+  v2.0: bố cục mới; KHÔNG có xác thực hai bước (Google Authenticator) – ngoài phạm vi MVP.
+  v2.1: thêm phần AD (mục "Nhóm ẩn danh" dưới danh sách hội thoại, màn hình nhóm, thông tin nhóm, lời mời,
+        yêu cầu chờ duyệt, rời nhóm của trưởng nhóm). Không đổi SC-01..SC-09.
+  Bản thiết kế – không phải sản phẩm đang chạy. Dữ liệu là dữ liệu giả trong bộ nhớ trang; tải lại trang là về dữ liệu mẫu.
+  Không dùng ảnh chụp tệp này làm bằng chứng nghiệm thu (10-ui-ux.md mục 3.14).
+  Tệp độc lập: không thư viện ngoài, không tải phông, không cần mạng (V-02).
+-->
+<style>
+/* ===== Design token – 10-ui-ux.md mục 3.11 (không thêm màu hay cỡ chữ ngoài danh sách) ===== */
+:root{
+  /* 3.11.1 Màu sắc */
+  --color-bg:#FFFFFF;
+  --color-bg-subtle:#F3F4F6;
+  --color-bg-selected:#DBEAFE;
+  --color-text:#111827;
+  --color-text-secondary:#4B5563;
+  --color-text-muted:#6B7280;
+  --color-border:#D1D5DB;
+  --color-primary:#1D4ED8;
+  --color-primary-hover:#1E40AF;
+  --color-focus:#2563EB;
+  --color-danger:#B91C1C;
+  --color-danger-hover:#A61919;      /* "tối hơn 10%" theo mục 3.12 */
+  --color-danger-bg:#FEF2F2;
+  --color-badge:#DC2626;
+  --color-warning-text:#92400E; --color-warning-bg:#FEF3C7;
+  --color-success-text:#166534; --color-success-bg:#DCFCE7;
+  --color-disabled-text:#6B7280; --color-disabled-bg:#E5E7EB;
+  --color-avatar-1:#1D4ED8; --color-avatar-2:#047857; --color-avatar-3:#6D28D9; --color-avatar-4:#B45309; --color-avatar-5:#BE185D;
+  /* 3.11.2 Chữ */
+  --font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --fs-xs:.75rem;  --lh-xs:1.125rem;
+  --fs-sm:.875rem; --lh-sm:1.3125rem;
+  --fs-md:1rem;    --lh-md:1.5rem;
+  --fs-lg:1.25rem; --lh-lg:1.875rem;
+  --fs-xl:1.5rem;  --lh-xl:2.25rem;
+  --fw-regular:400; --fw-medium:500; --fw-bold:700;
+  /* 3.11.3 Khoảng cách */
+  --space-0-5:4px; --space-1:8px; --space-2:16px; --space-3:24px; --space-4:32px; --space-6:48px;
+  /* 3.11.4 Bo góc, đổ bóng, chuyển động, kích thước */
+  --radius-sm:4px; --radius-md:8px; --radius-lg:16px; --radius-full:9999px;
+  --shadow-dialog:0 8px 24px rgba(17,24,39,.16);
+  --motion-fast:150ms ease-out;
+  --size-avatar-sm:32px; --size-avatar-md:40px; --size-touch:44px; --size-sidebar:320px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:var(--font-family);font-size:var(--fs-md);line-height:var(--lh-md);color:var(--color-text);background:var(--color-border);display:flex;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p{margin:0}
+ul,ol{list-style:none;margin:0;padding:0}
+[hidden]{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}   /* A-02 */
+
+/* ============ Khung xem (stage) ============ */
+.stage{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:auto}
+.app{container:app/inline-size;position:relative;width:100%;height:100%;background:var(--color-bg);overflow:hidden}
+#view{height:100%}
+.stage[data-frame]:not([data-frame=auto]){padding:16px}
+.stage[data-frame=desktop] .app{width:min(1366px,100%);height:min(820px,100%);border-radius:12px;box-shadow:0 0 0 1px var(--color-border),0 24px 48px rgba(17,24,39,.14);flex:none}
+.stage[data-frame=tablet] .app{width:min(768px,100%);height:min(1024px,100%);border-radius:16px;box-shadow:0 0 0 1px var(--color-border),0 24px 48px rgba(17,24,39,.14);flex:none}
+.stage[data-frame=mobile] .app{width:360px;max-width:100%;height:min(780px,100%);border-radius:24px;box-shadow:0 0 0 8px var(--color-text),0 24px 48px rgba(17,24,39,.2);flex:none}
+
+/* ============ Thành phần dùng chung – mục 3.12 ============ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:var(--size-touch);padding:0 var(--space-2);border-radius:var(--radius-sm);border:1px solid transparent;font-weight:var(--fw-medium);font-size:var(--fs-md);line-height:var(--lh-md);white-space:nowrap;text-decoration:none;transition:background-color var(--motion-fast),border-color var(--motion-fast)}
+.btn-primary{background:var(--color-primary);color:#fff}
+.btn-primary:hover{background:var(--color-primary-hover)}
+.btn-secondary{background:var(--color-bg);border-color:var(--color-text-muted);color:var(--color-text)}
+.btn-secondary:hover{background:var(--color-bg-subtle)}
+.btn-danger{background:var(--color-danger);color:#fff}
+.btn-danger:hover{background:var(--color-danger-hover)}
+.btn:disabled,.btn[aria-disabled=true]{background:var(--color-disabled-bg);border-color:var(--color-disabled-bg);color:var(--color-disabled-text);cursor:not-allowed}
+.btn-sm{padding:0 12px;font-size:var(--fs-sm)}
+.btn-block{width:100%}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:var(--size-touch);height:var(--size-touch);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--color-text-secondary);flex:none;transition:background-color var(--motion-fast)}
+.icon-btn:hover{background:var(--color-bg-subtle);color:var(--color-text)}
+.link{display:inline-flex;align-items:center;min-height:var(--size-touch);background:none;border:0;padding:0;color:var(--color-primary);text-decoration:underline;text-underline-offset:2px;font-weight:var(--fw-medium)}
+.link:hover{color:var(--color-primary-hover)}
+
+.field{display:grid;gap:var(--space-0-5);margin-bottom:var(--space-2)}
+.field>label{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-medium)}
+.hint{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary)}
+.err{display:flex;gap:var(--space-0-5);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-danger)}
+.err:empty{display:none}
+.input{width:100%;height:var(--size-touch);padding:0 var(--space-2);border:1px solid var(--color-text-muted);border-radius:var(--radius-sm);background:var(--color-bg);font-size:var(--fs-md);transition:border-color var(--motion-fast)}
+.input::placeholder,textarea::placeholder{color:var(--color-text-muted);opacity:1}
+.input:hover{border-color:var(--color-text-secondary)}
+.input:focus-visible{outline:none;border-color:var(--color-focus);box-shadow:inset 0 0 0 1px var(--color-focus)}
+.input[aria-invalid=true]{border-color:var(--color-danger);box-shadow:inset 0 0 0 1px var(--color-danger)}
+.input[readonly]{background:var(--color-disabled-bg);border-color:var(--color-disabled-bg);color:var(--color-text-secondary)}
+input[type=search]::-webkit-search-cancel-button{display:none}
+.pw{position:relative}
+.pw .input{padding-right:72px}
+.pw-t{position:absolute;right:4px;top:4px;height:36px;min-width:56px;padding:0 var(--space-1);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--color-primary);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
+.pw-t:hover{background:var(--color-bg-subtle)}
+
+/* Avatar: hình tròn, chữ cái đầu màu trắng (UI-11, V-06) */
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:var(--radius-full);background:var(--av);color:#fff;font-weight:var(--fw-bold);user-select:none}
+.av-32{width:var(--size-avatar-sm);height:var(--size-avatar-sm);font-size:var(--fs-sm)}
+.av-40{width:var(--size-avatar-md);height:var(--size-avatar-md);font-size:var(--fs-md)}
+.av-64{width:64px;height:64px;font-size:var(--fs-xl)}
+.av-sp{width:var(--size-avatar-sm);flex:none}
+
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--radius-full);background:var(--color-badge);color:#fff;font-size:var(--fs-xs);line-height:var(--lh-xs);font-weight:var(--fw-bold)}
+.tag{display:inline-block;padding:0 var(--space-1);border-radius:var(--radius-sm);background:var(--color-bg-selected);color:var(--color-text);font-size:var(--fs-xs);line-height:var(--lh-xs);font-weight:var(--fw-medium)}
+
+.note{display:flex;gap:var(--space-1);align-items:flex-start;padding:12px var(--space-2);border-radius:var(--radius-md);font-size:var(--fs-sm);line-height:var(--lh-sm);margin-bottom:var(--space-2)}
+.note-err{background:var(--color-danger-bg);color:var(--color-danger)}
+
+.sk{background:var(--color-bg-subtle);border-radius:var(--radius-sm);animation:sk 1.4s ease-in-out infinite}
+@keyframes sk{50%{opacity:.55}}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--color-border);border-top-color:var(--color-primary);animation:spin .8s linear infinite;flex:none}
+.btn .spin{border-color:rgba(255,255,255,.45);border-top-color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ============ SC-01 / SC-02 ============ */
+.auth{height:100%;overflow:auto;background:var(--color-bg-subtle);display:flex;padding:var(--space-4) var(--space-2)}
+.auth-card{width:100%;max-width:416px;margin:auto;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4)}
+.wordmark{font-weight:var(--fw-bold);color:var(--color-primary)}
+.auth-card h1{font-size:var(--fs-xl);line-height:var(--lh-xl);font-weight:var(--fw-bold);margin:var(--space-1) 0 var(--space-3)}
+.auth-card .btn-primary{width:100%;margin-top:var(--space-1)}
+.auth-alt{margin-top:var(--space-3);text-align:center;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary)}
+.auth-alt a{color:var(--color-primary);font-weight:var(--fw-medium)}
+@container app (max-width:479.98px){.auth{padding:0;background:var(--color-bg)}.auth-card{border:0;padding:var(--space-4) var(--space-2);margin:0 auto}}
+
+/* ============ Khung ứng dụng ============ */
+.skip{position:absolute;left:8px;top:8px;z-index:50;transform:translateY(-200%);background:var(--color-primary);color:#fff;border:0;border-radius:var(--radius-sm);padding:10px var(--space-2);font-weight:var(--fw-medium)}
+.skip:focus-visible{transform:none}
+.shell{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);height:56px;padding:0 var(--space-1) 0 var(--space-2);border-bottom:1px solid var(--color-border);background:var(--color-bg)}
+.brand{display:flex;align-items:center;gap:var(--space-2);min-width:0}
+.app-ic{position:relative;display:inline-flex;color:var(--color-primary)}
+.app-ic .badge{position:absolute;top:-6px;right:-10px;box-shadow:0 0 0 2px var(--color-bg)}
+.top .wordmark{font-size:var(--fs-lg);line-height:var(--lh-lg);color:var(--color-text)}
+.menu-wrap{position:relative}
+.me-btn{display:flex;align-items:center;gap:var(--space-1);min-height:var(--size-touch);padding:0 var(--space-1);border:0;border-radius:var(--radius-sm);background:transparent;font-weight:var(--fw-medium)}
+.me-btn:hover{background:var(--color-bg-subtle)}
+.me-btn svg{color:var(--color-text-muted)}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:200px;padding:var(--space-1) 0;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-dialog)}
+.menu-who{padding:var(--space-1) var(--space-2) 12px;border-bottom:1px solid var(--color-border);margin-bottom:var(--space-1);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary)}
+.menu-who b{display:block;color:var(--color-text);font-weight:var(--fw-medium)}
+.menu button{display:block;width:100%;min-height:var(--size-touch);padding:0 var(--space-2);border:0;background:transparent;text-align:left}
+.menu button:hover,.menu button:focus-visible{background:var(--color-bg-subtle)}
+.menu button:focus-visible{outline-offset:-2px}
+
+/* Dải thông báo – mục 3.12 */
+.banner{display:flex;align-items:center;gap:var(--space-1);padding:var(--space-1) var(--space-2);font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-medium)}
+.banner-warn{background:var(--color-warning-bg);color:var(--color-warning-text)}
+.banner-warn .spin{border-color:rgba(146,64,14,.3);border-top-color:var(--color-warning-text)}
+.banner-err{background:var(--color-danger-bg);color:var(--color-danger)}
+
+.body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative;min-height:0}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--color-bg)}
+.list-pane{border-right:1px solid var(--color-border)}
+.list-tools{display:grid;gap:var(--space-1);padding:var(--space-2)}
+.search-wrap{position:relative;min-width:0}
+.search-wrap svg{position:absolute;left:12px;top:12px;color:var(--color-text-muted);pointer-events:none}
+.search-wrap .input{padding-left:40px}
+.list-body{flex:1;overflow-y:auto;min-height:0}
+.main-pane{position:relative}
+.info{border-left:1px solid var(--color-border)}
+
+/* Mục 3.8 Responsive */
+@container app (min-width:1024px){
+  .body{grid-template-columns:var(--size-sidebar) minmax(0,1fr)}
+  .body.info-open{grid-template-columns:var(--size-sidebar) minmax(0,1fr) var(--size-sidebar)}
+}
+@container app (min-width:768px) and (max-width:1023.98px){
+  .body{grid-template-columns:var(--size-sidebar) minmax(0,1fr)}
+  .info{position:absolute;right:0;top:0;bottom:0;width:var(--size-sidebar);z-index:10;box-shadow:var(--shadow-dialog);border-left:0}
+}
+@container app (max-width:767.98px){
+  .body>.pane{display:none}
+  .shell[data-view=list] .list-pane{display:flex}
+  .shell[data-view=main] .main-pane{display:flex}
+  .shell[data-view=info] .info{display:flex}
+  .shell:not([data-view=list]) .top{display:none}
+  .list-pane{border-right:0}
+  .info{border-left:0}
+  .me-name{display:none}
+}
+
+/* SC-03 danh sách hội thoại */
+.conv{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"av name time" "av prev badge";column-gap:12px;row-gap:2px;align-items:center;width:100%;min-height:72px;padding:12px var(--space-2);border:0;background:transparent;text-align:left;transition:background-color var(--motion-fast)}
+.conv:hover{background:var(--color-bg-subtle)}
+.conv:focus-visible{outline-offset:-2px}
+.conv .av{grid-area:av}
+.c-name{grid-area:name;font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-time{grid-area:time;font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--color-text-secondary);justify-self:end}
+.c-prev{grid-area:prev;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv .badge{grid-area:badge;justify-self:end}
+.conv.unread .c-name,.conv.unread .c-prev{font-weight:var(--fw-bold);color:var(--color-text)}
+.conv.sel{background:var(--color-bg-selected)}
+.sk-conv{display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;padding:12px var(--space-2);min-height:72px}
+.sk-conv .sk-av{width:40px;height:40px;border-radius:50%}
+.sk-lines{display:grid;gap:8px}
+
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-2);padding:var(--space-6) var(--space-3);color:var(--color-text-secondary)}
+.empty p{max-width:30ch}
+.err-box{margin:var(--space-2);padding:var(--space-2);border-radius:var(--radius-md);background:var(--color-danger-bg);color:var(--color-danger);font-size:var(--fs-sm);line-height:var(--lh-sm);display:grid;gap:12px;justify-items:start}
+.err-box .btn{color:var(--color-danger);border-color:var(--color-danger);background:var(--color-bg)}
+
+/* SC-05 kết quả tìm */
+.res-h{padding:0 var(--space-2) var(--space-1);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary)}
+.results .hint{padding:var(--space-2);text-align:center}
+.res{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:var(--space-1) var(--space-2);border:0;background:transparent;text-align:left;transition:background-color var(--motion-fast)}
+.dlg .res{padding:var(--space-1);border-radius:var(--radius-sm)}
+.res:hover{background:var(--color-bg-subtle)}
+.res:focus-visible{outline-offset:-2px}
+.res[aria-disabled=true]{cursor:default;color:var(--color-text-secondary)}
+.res[aria-disabled=true]:hover{background:transparent}
+.res-nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.res-nm b{font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res-act{flex:none;font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-medium);color:var(--color-primary)}
+.res-nm span{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* SC-04 hội thoại */
+.ch{display:flex;align-items:center;gap:12px;min-height:64px;padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--color-border);background:var(--color-bg);flex:none}
+.ch-title{min-width:0;flex:1}
+.ch-title h2{font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:var(--fw-bold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-sub{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back{display:none;margin-left:-8px;color:var(--color-primary)}
+@container app (max-width:767.98px){ .back{display:inline-flex} }
+
+.log{flex:1;overflow-y:auto;min-height:0;padding:var(--space-2) var(--space-3) var(--space-3);background:var(--color-bg);overscroll-behavior:contain}
+@container app (max-width:767.98px){ .log{padding:var(--space-2)} }
+.log-top{display:flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:40px;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary);text-align:center}
+.day{display:flex;align-items:center;gap:12px;margin:var(--space-3) 0 var(--space-1);font-size:var(--fs-xs);line-height:var(--lh-xs);font-weight:var(--fw-medium);color:var(--color-text-secondary)}
+.day::before,.day::after{content:"";flex:1;height:1px;background:var(--color-border)}
+.sys{margin:var(--space-2) auto;max-width:44ch;text-align:center;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary)}
+.row{display:flex;gap:var(--space-1);margin-top:var(--space-1);align-items:flex-start}
+.row.first{margin-top:var(--space-2)}
+.row.mine{justify-content:flex-end}
+.stack{display:flex;flex-direction:column;min-width:0;max-width:min(640px,72%)}
+.row.mine .stack{align-items:flex-end}
+.sender{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-medium);color:var(--color-text-secondary);margin:0 0 2px var(--space-0-5)}
+.bubble{padding:var(--space-1) 12px;border-radius:var(--radius-lg);white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.mine .bubble{background:var(--color-primary);color:#fff}
+.other .bubble{background:var(--color-bg-subtle);color:var(--color-text)}
+.bubble.pending{opacity:.72}
+.bubble.failed{background:var(--color-bg);color:var(--color-text);border:1px solid var(--color-danger)}
+.meta{display:flex;align-items:center;gap:var(--space-1);margin-top:2px;padding:0 var(--space-0-5);font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--color-text-secondary)}
+.meta.fail{color:var(--color-danger);font-weight:var(--fw-medium)}
+.meta .link{font-size:var(--fs-xs);min-height:24px}
+.hello{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--color-text-secondary);min-height:100%}
+.sk-bubble{height:40px;border-radius:var(--radius-lg)}
+
+.composer{flex:none;border-top:1px solid var(--color-border);padding:12px var(--space-2);background:var(--color-bg)}
+.composer-row{display:flex;gap:var(--space-1);align-items:flex-end}
+.composer textarea{flex:1;min-width:0;resize:none;min-height:var(--size-touch);max-height:164px;padding:9px var(--space-2);border:1px solid var(--color-text-muted);border-radius:var(--radius-sm);line-height:var(--lh-md);background:var(--color-bg);overflow-y:auto}
+.composer textarea:hover{border-color:var(--color-text-secondary)}
+.composer textarea:focus-visible{outline:none;border-color:var(--color-focus);box-shadow:inset 0 0 0 1px var(--color-focus)}
+.composer textarea[aria-invalid=true]{border-color:var(--color-danger);box-shadow:inset 0 0 0 1px var(--color-danger)}
+.composer-meta{display:flex;justify-content:space-between;gap:var(--space-2);margin-top:var(--space-0-5)}
+.composer-meta:has(> :not(:empty)){min-height:18px}
+.ta-count{margin-left:auto;font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--color-text-secondary)}
+.ta-count.over{color:var(--color-danger);font-weight:var(--fw-bold)}
+
+.state-page{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-2);padding:var(--space-6) var(--space-3);text-align:center;background:var(--color-bg-subtle)}
+.state-page p{max-width:36ch;color:var(--color-text-secondary)}
+
+/* SC-07 thông tin nhóm */
+.info-h{display:flex;align-items:center;justify-content:space-between;gap:var(--space-1);min-height:64px;padding:var(--space-1) var(--space-1) var(--space-1) var(--space-2);border-bottom:1px solid var(--color-border);flex:none}
+.info-h h2{flex:1;font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:var(--fw-bold)}
+@container app (max-width:767.98px){.info-h .x-close{display:none}}
+.info-b{flex:1;overflow-y:auto;padding:var(--space-3) var(--space-2)}
+.info-id{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-1);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border);margin-bottom:var(--space-2)}
+.info-id .nm{font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:var(--fw-bold);overflow-wrap:anywhere}
+.info-id .sub{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary)}
+.rename{width:100%;text-align:left}
+.rename .field{margin:0}
+.rename-row{display:flex;gap:var(--space-1)}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:var(--space-1);margin:var(--space-1) 0}
+.sec-h h3{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-bold);color:var(--color-text-secondary)}
+.mem{display:flex;align-items:center;gap:12px;min-height:56px;padding:var(--space-1) 0}
+.mem+.mem{border-top:1px solid var(--color-border)}
+.mem-nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.mem-nm b{font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem-sub{display:flex;align-items:center;gap:6px;font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--color-text-secondary);margin-top:2px;min-width:0}
+.info-f{flex:none;padding:var(--space-2);border-top:1px solid var(--color-border)}
+
+/* Hộp thoại (SC-06, SC-08, SC-09, ST-15) */
+.overlay{position:absolute;inset:0;z-index:40;background:rgba(17,24,39,.5);display:flex;align-items:center;justify-content:center;padding:var(--space-2)}
+.dlg{width:100%;max-width:480px;max-height:min(640px,100%);display:flex;flex-direction:column;background:var(--color-bg);border-radius:var(--radius-md);box-shadow:var(--shadow-dialog)}
+.dlg-sm{max-width:420px}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;gap:var(--space-1);padding:var(--space-2) var(--space-1) 0 var(--space-3);min-height:60px}
+.dlg-sm .dlg-h{padding-right:var(--space-3)}
+.dlg-h h2{font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:var(--fw-bold)}
+.dlg-b{padding:var(--space-2) var(--space-3);overflow-y:auto;min-height:0;flex:1}
+.dlg-b>p{color:var(--color-text-secondary)}
+.dlg-f{display:flex;justify-content:flex-end;gap:var(--space-1);padding:var(--space-2) var(--space-3) var(--space-3)}
+.pf-id{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-3)}
+.pf-id .nm{font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:var(--fw-bold);overflow-wrap:anywhere}
+@container app (max-width:767.98px){
+  .overlay:has(.dlg:not(.dlg-sm)){padding:0}
+  .dlg:not(.dlg-sm){max-width:none;max-height:none;height:100%;border-radius:0}
+  .dlg-f .btn{flex:1}
+}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-1) 0}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:0 0 0 12px;min-height:32px;border-radius:var(--radius-full);background:var(--color-bg-subtle);color:var(--color-text);font-size:var(--fs-sm)}
+.chip button{width:32px;height:32px;border:0;background:transparent;color:inherit;border-radius:var(--radius-full);display:inline-flex;align-items:center;justify-content:center}
+.chip button:hover{background:var(--color-border)}
+.count{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-secondary);margin-bottom:var(--space-0-5)}
+
+/* Hộp thông báo nhỏ – chỉ dùng cho thông báo thành công, tự ẩn sau 3 giây (FRS UI-04) */
+.toast-wrap{position:absolute;right:var(--space-3);bottom:var(--space-3);z-index:60;display:flex;flex-direction:column;gap:var(--space-1);pointer-events:none}
+.toast{padding:12px var(--space-2);border-radius:var(--radius-md);background:var(--color-success-bg);color:var(--color-success-text);font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-medium);box-shadow:var(--shadow-dialog);max-width:360px}
+@container app (max-width:767.98px){ .toast-wrap{left:var(--space-2);right:var(--space-2);bottom:var(--space-2);align-items:center} }
+
+/* ============ Phần mở rộng AD – Nhóm chat ẩn danh (mục 3.16) ============ */
+/* SC-10: mục "Nhóm ẩn danh" nằm dưới danh sách hội thoại, thu gọn được */
+.anon-sec{flex:none;display:flex;flex-direction:column;max-height:46%;min-height:0;border-top:1px solid var(--color-border)}
+.anon-sec.closed{max-height:none}
+.anon-h{display:flex;align-items:center;gap:var(--space-1);padding:var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-1);flex:none}
+.anon-tg{flex:1;min-width:0;display:flex;align-items:center;gap:var(--space-1);min-height:var(--size-touch);padding:0 var(--space-1);border:0;border-radius:var(--radius-sm);background:transparent;font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-bold);color:var(--color-text-secondary);text-align:left}
+.anon-tg:hover{background:var(--color-bg-subtle);color:var(--color-text)}
+.anon-tg svg{transition:transform var(--motion-fast)}
+.anon-tg[aria-expanded=false] svg{transform:rotate(-90deg)}
+.anon-body{overflow-y:auto;min-height:0}
+.anon-body .hint{padding:var(--space-1) var(--space-2)}
+.arow{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:var(--space-1) var(--space-2);border:0;background:transparent;text-align:left;transition:background-color var(--motion-fast)}
+.arow:hover{background:var(--color-bg-subtle)}
+.arow:focus-visible{outline-offset:-2px}
+.arow.sel{background:var(--color-bg-selected)}
+.arow .nm{flex:1;min-width:0;font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anon-f{padding:var(--space-1) var(--space-2) var(--space-2);flex:none}
+/* Chấm "có tin mới" – không có số (R-AD-23) */
+.dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:var(--radius-full);background:var(--color-primary)}
+/* Biểu tượng nhóm ẩn danh và biệt danh (mục 3.16.6) */
+.mask{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--size-avatar-md);height:var(--size-avatar-md);border-radius:var(--radius-full);background:var(--color-bg-subtle);font-size:var(--fs-lg);line-height:1}
+.mask.m64{width:64px;height:64px;font-size:var(--fs-xl)}
+.al{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--size-avatar-sm);height:var(--size-avatar-sm);font-size:var(--fs-lg);line-height:1}
+.al-40{width:var(--size-avatar-md);height:var(--size-avatar-md)}
+.al-sm{width:24px;height:24px;font-size:var(--fs-md)}
+.al-64{width:64px;height:64px;font-size:48px}
+/* SC-13 */
+.info-btn .ic{display:none;font-size:var(--fs-lg)}
+@container app (max-width:767.98px){                  /* "Bạn là {biệt danh}" không được bị cắt (X-AD-01) */
+  .info-btn{width:var(--size-touch);padding:0}
+  .info-btn .tx{display:none}
+  .info-btn .ic{display:inline}
+  .ch>.mask{display:none}
+}
+.you{display:flex;align-items:center;gap:var(--space-0-5);font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-medium);color:var(--color-text-secondary);min-width:0}
+.you span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anon-warn{flex:none;display:flex;gap:var(--space-1);align-items:flex-start;padding:var(--space-1) var(--space-2);background:var(--color-warning-bg);color:var(--color-warning-text);font-size:var(--fs-sm);line-height:var(--lh-sm);border-bottom:1px solid var(--color-border)}
+.anon-warn .more{display:none;font-size:var(--fs-sm);min-height:24px;color:var(--color-warning-text)}
+@container app (max-width:767.98px){
+  .anon-warn:not(.open) .wt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .anon-warn .more{display:inline-flex}
+}
+.anon-log .row{margin-top:var(--space-2);align-items:flex-start}
+.anon-log .row.other>.al,.anon-log .row.other>.av{margin-top:23px}     /* ngang đầu bong bóng, dưới dòng biệt danh */
+.anon-log .row.mine .stack{align-items:flex-end}
+.anon-log .sender{display:flex;align-items:center;gap:var(--space-0-5)}
+.anon-log .sys{font-style:italic;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 var(--space-0-5)}
+.anon-log .row,.anon-log .sys{transition:opacity 300ms ease-out}
+.anon-log .fading{opacity:0}
+.del{flex:none;align-self:center;min-height:var(--size-touch);padding:0 var(--space-1);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--color-text-secondary);font-size:var(--fs-xs);line-height:var(--lh-xs);text-decoration:underline;text-underline-offset:2px}
+.del:hover{color:var(--color-danger);background:var(--color-danger-bg)}
+.sys .del{min-height:24px}
+/* SC-14 */
+.act-list{display:grid;gap:var(--space-1);margin-top:var(--space-3)}
+.act-list .btn{justify-content:flex-start}
+.act-list .badge{margin-left:auto}
+/* SC-12, SC-16 dòng lời mời */
+.inv{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:var(--space-1);align-items:center;padding:12px 0}
+.inv+.inv{border-top:1px solid var(--color-border)}
+.inv-acts{grid-column:2;display:flex;flex-wrap:wrap;gap:var(--space-1);justify-content:flex-end}
+/* SC-17, hộp chọn biệt danh */
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--color-border);border-radius:var(--radius-md);margin-bottom:var(--space-1);cursor:pointer}
+.opt:has(> input:checked){border-color:var(--color-primary);background:var(--color-bg-selected)}
+.opt>input,.apick input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--color-primary);flex:none}
+.opt b{display:block;font-weight:var(--fw-medium)}
+.apick{margin-top:var(--space-1)}
+.apick label{display:flex;align-items:center;gap:12px;min-height:48px;padding:var(--space-0-5) var(--space-1);border-radius:var(--radius-sm);cursor:pointer}
+.apick label:hover{background:var(--color-bg-subtle)}
+.apick input{margin:0}
+.joined{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-2)}
+
+/* ============ Bảng design token (mục 3.11) ============ */
+.tokens{height:100%;overflow:auto;background:var(--color-bg);padding:var(--space-4) var(--space-3)}
+.tokens-in{max-width:1040px;margin:0 auto}
+.tokens h1{font-size:var(--fs-xl);line-height:var(--lh-xl);font-weight:var(--fw-bold)}
+.tokens h2{font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:var(--fw-bold);margin:var(--space-4) 0 var(--space-2)}
+.tokens .lead{color:var(--color-text-secondary);margin-top:var(--space-1);max-width:70ch}
+.sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--space-2)}
+.sw{border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden;font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.sw i{display:block;height:56px;background:var(--c);border-bottom:1px solid var(--color-border)}
+.sw div{padding:var(--space-1) 12px}
+.sw b{display:block;font-weight:var(--fw-medium)}
+.sw span{color:var(--color-text-secondary)}
+.ttable{width:100%;border-collapse:collapse;font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.ttable th,.ttable td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--color-border);vertical-align:middle}
+.ttable th{font-weight:var(--fw-medium);color:var(--color-text-secondary)}
+.comp{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+
+/* ============ Bảng thử nghiệm (công cụ duyệt thiết kế, không thuộc sản phẩm) ============ */
+.rail{flex:none;width:304px;height:100%;display:flex;flex-direction:column;background:#111827;color:#E5E7EB;font-size:.875rem;line-height:1.3125rem;border-right:1px solid #1F2937}
+.rail :focus-visible{outline-color:#93C5FD}
+.rail-h{display:flex;align-items:center;gap:var(--space-1);min-height:56px;padding:0 var(--space-1) 0 var(--space-2);border-bottom:1px solid #1F2937;flex:none}
+.rail-h strong{flex:1}
+.rail-x{width:40px;height:40px;border:0;border-radius:6px;background:transparent;color:#D1D5DB;display:inline-flex;align-items:center;justify-content:center}
+.rail-x:hover{background:#1F2937;color:#fff}
+.rail-body{flex:1;overflow-y:auto;padding:var(--space-2) var(--space-2) var(--space-4)}
+.rail-note{color:#9CA3AF;margin-bottom:var(--space-2)}
+.rail-msg{color:#FDE68A;margin:0 0 var(--space-1)}
+.rail-msg:empty{display:none}
+.rail section{padding:var(--space-2) 0;border-top:1px solid #1F2937}
+.rail h2{font-size:.8125rem;font-weight:500;color:#9CA3AF;margin-bottom:var(--space-1)}
+.rail dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 var(--space-1)}
+.rail dt{color:#9CA3AF}.rail dd{margin:0;color:#F9FAFB;font-weight:500}
+.rb{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:6px 10px;margin-bottom:6px;border:1px solid #374151;border-radius:6px;background:transparent;color:#E5E7EB;text-align:left}
+.rb:hover{background:#1F2937;border-color:#4B5563}
+.rb .cd,.rchk .cd{flex:none;min-width:48px;color:#93C5FD;font-weight:500;font-variant-numeric:tabular-nums}
+.rchk{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 10px;margin-bottom:6px;border:1px solid #374151;border-radius:6px;cursor:pointer}
+.rchk:hover{background:#1F2937}
+.rchk input{width:16px;height:16px;margin:0;accent-color:#60A5FA;flex:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:36px;padding:4px 8px;border:1px solid #374151;border-radius:6px;cursor:pointer;text-align:center}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+span{color:#111827}
+.seg label:has(input:checked){background:#E5E7EB;border-color:#E5E7EB}
+.seg label:has(input:focus-visible){outline:2px solid #93C5FD;outline-offset:2px}
+.rail.collapsed{width:48px}
+.rail.collapsed .rail-body,.rail.collapsed .rail-h strong{display:none}
+.rail.collapsed .rail-h{padding:0;justify-content:center;border-bottom:0}
+@media (max-width:719.98px){
+  body{flex-direction:column}
+  .rail{width:100%;height:auto;max-height:70vh;border-right:0;border-bottom:1px solid #1F2937}
+  .rail.collapsed{width:100%}
+  .rail.collapsed .rail-h strong{display:block}
+  .rail.collapsed .rail-h{padding:0 var(--space-1) 0 var(--space-2);justify-content:flex-start;min-height:44px}
+  .stage{flex:1;min-height:0}
+}
+
+/* A-08 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition:none !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+
+<aside class="rail" id="rail" aria-label="Bảng thử nghiệm">
+  <div class="rail-h">
+    <strong>Bảng thử nghiệm</strong>
+    <button class="rail-x" id="rail-toggle" aria-expanded="true" aria-controls="rail-body" aria-label="Thu gọn bảng thử nghiệm">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="rail-body" id="rail-body">
+    <p class="rail-note">Công cụ để duyệt bản thiết kế, không thuộc giao diện sản phẩm. Dữ liệu là dữ liệu mẫu, tải lại trang sẽ về như ban đầu.</p>
+    <p class="rail-msg" id="rail-msg" role="status" aria-live="polite"></p>
+
+    <section>
+      <h2>Tài khoản mẫu</h2>
+      <dl><dt>Tên đăng nhập</dt><dd>an.nguyen</dd><dt>Mật khẩu</dt><dd>Matkhau123</dd></dl>
+      <button class="rb" data-demo="fill-login">Điền vào form đăng nhập</button>
+    </section>
+
+    <section>
+      <h2 id="seg-l">Khung xem (mục 3.8)</h2>
+      <div class="seg" role="radiogroup" aria-labelledby="seg-l">
+        <label><input type="radio" name="frame" value="auto" checked><span>Vừa cửa sổ</span></label>
+        <label><input type="radio" name="frame" value="desktop"><span>Máy tính 1366</span></label>
+        <label><input type="radio" name="frame" value="tablet"><span>Máy tính bảng 768</span></label>
+        <label><input type="radio" name="frame" value="mobile"><span>Điện thoại 360</span></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Đi tới màn hình (mục 3.3)</h2>
+      <button class="rb" data-demo="sc" data-sc="01"><span class="cd">SC-01</span>Đăng ký</button>
+      <button class="rb" data-demo="sc" data-sc="02"><span class="cd">SC-02</span>Đăng nhập</button>
+      <button class="rb" data-demo="sc" data-sc="03"><span class="cd">SC-03</span>Màn hình chính</button>
+      <button class="rb" data-demo="sc" data-sc="04"><span class="cd">SC-04</span>Hội thoại 1-1</button>
+      <button class="rb" data-demo="sc" data-sc="04g"><span class="cd">SC-04</span>Hội thoại nhóm</button>
+      <button class="rb" data-demo="sc" data-sc="05"><span class="cd">SC-05</span>Kết quả tìm người dùng</button>
+      <button class="rb" data-demo="sc" data-sc="06"><span class="cd">SC-06</span>Tạo nhóm</button>
+      <button class="rb" data-demo="sc" data-sc="07"><span class="cd">SC-07</span>Thông tin nhóm (trưởng nhóm)</button>
+      <button class="rb" data-demo="sc" data-sc="07m"><span class="cd">SC-07</span>Thông tin nhóm (thành viên)</button>
+      <button class="rb" data-demo="sc" data-sc="08"><span class="cd">SC-08</span>Hồ sơ cá nhân</button>
+      <button class="rb" data-demo="sc" data-sc="09"><span class="cd">SC-09</span>Đổi mật khẩu</button>
+      <button class="rb" data-demo="tokens"><span class="cd">3.11</span>Design token và thành phần</button>
+    </section>
+
+    <section>
+      <h2>Người khác gửi tin</h2>
+      <button class="rb" data-demo="in-binh"><span class="cd">ST-05</span>Trần Thị Bình nhắn cho bạn</button>
+      <button class="rb" data-demo="in-web"><span class="cd">ST-05</span>Lê Thị Chi nhắn vào nhóm Dự án Website</button>
+      <label class="rchk"><input type="checkbox" id="opt-reply" checked><span>Người nhận tự trả lời tin 1-1</span></label>
+    </section>
+
+    <section>
+      <h2>Trạng thái (mục 3.6)</h2>
+      <button class="rb" data-demo="st01"><span class="cd">ST-01</span>Lỗi nhập liệu khi đăng ký</button>
+      <button class="rb" data-demo="st02"><span class="cd">ST-02</span>Sai mật khẩu khi đăng nhập</button>
+      <button class="rb" data-demo="st02b"><span class="cd">ST-02</span>Phiên đăng nhập hết hạn</button>
+      <button class="rb" data-demo="st03"><span class="cd">ST-03</span>Tài khoản chưa có hội thoại</button>
+      <button class="rb" data-demo="st04"><span class="cd">ST-04</span>Đang tải danh sách</button>
+      <label class="rchk"><input type="checkbox" id="opt-loaderr"><span class="cd">ST-06</span><span>Lần tải tới bị lỗi</span></label>
+      <label class="rchk"><input type="checkbox" id="opt-offline"><span class="cd">ST-07</span><span>Mất kết nối realtime</span></label>
+      <button class="rb" data-demo="st08"><span class="cd">ST-08</span>Cuộn lên tải tin cũ hơn</button>
+      <label class="rchk"><input type="checkbox" id="opt-sendfail"><span class="cd">ST-09</span><span>Lần gửi tới bị lỗi</span></label>
+      <button class="rb" data-demo="st10"><span class="cd">ST-10</span>Lỗi tạo nhóm</button>
+      <button class="rb" data-demo="st11"><span class="cd">ST-11</span>Điền 5.001 ký tự vào ô soạn tin</button>
+      <button class="rb" data-demo="st12"><span class="cd">ST-12</span>Bị trưởng nhóm xóa khỏi Phòng Kế toán</button>
+      <button class="rb" data-demo="st13"><span class="cd">ST-13</span>Mở hội thoại không thuộc về bạn</button>
+      <button class="rb" data-demo="st14"><span class="cd">ST-14</span>Tìm không thấy / từ khóa quá ngắn</button>
+      <button class="rb" data-demo="st15"><span class="cd">ST-15</span>Hộp xác nhận xóa thành viên</button>
+    </section>
+
+    <section>
+      <h2>Nhóm ẩn danh – AD (mục 3.16)</h2>
+      <button class="rb" data-demo="ad" data-sc="10"><span class="cd">SC-10</span>Mục "Nhóm ẩn danh"</button>
+      <button class="rb" data-demo="ad" data-sc="11"><span class="cd">SC-11</span>Tạo nhóm ẩn danh</button>
+      <button class="rb" data-demo="ad" data-sc="12"><span class="cd">SC-12</span>Lời mời của tôi</button>
+      <button class="rb" data-demo="ad" data-sc="13"><span class="cd">SC-13</span>Nhóm ẩn danh (trưởng nhóm)</button>
+      <button class="rb" data-demo="ad" data-sc="13m"><span class="cd">SC-13</span>Nhóm ẩn danh (thành viên)</button>
+      <button class="rb" data-demo="ad" data-sc="14"><span class="cd">SC-14</span>Thông tin nhóm (trưởng nhóm)</button>
+      <button class="rb" data-demo="ad" data-sc="14m"><span class="cd">SC-14</span>Thông tin nhóm (thành viên)</button>
+      <button class="rb" data-demo="ad" data-sc="15"><span class="cd">SC-15</span>Mời thành viên</button>
+      <button class="rb" data-demo="ad" data-sc="16"><span class="cd">SC-16</span>Yêu cầu chờ duyệt</button>
+      <button class="rb" data-demo="ad" data-sc="17"><span class="cd">SC-17</span>Rời nhóm của trưởng nhóm</button>
+      <button class="rb" data-demo="in-anon"><span class="cd">AD-04</span>Thành viên khác nhắn vào Hội trà chiều</button>
+      <button class="rb" data-demo="in-anon2"><span class="cd">R-AD-23</span>Có tin mới ở CLB cầu lông (chấm)</button>
+      <label class="rchk"><input type="checkbox" id="opt-ttl"><span>Tin ẩn danh mới tự xóa sau 60 giây (thay 15 phút, như <code>ANON_MESSAGE_TTL_SECONDS=60</code>)</span></label>
+    </section>
+
+    <section>
+      <h2>Trạng thái AD (mục 3.16.5)</h2>
+      <button class="rb" data-demo="st-ad01"><span class="cd">ST-AD-01</span>Tài khoản chưa có nhóm, lời mời</button>
+      <button class="rb" data-demo="st-ad03"><span class="cd">ST-AD-03</span>Nhóm chưa có tin</button>
+      <button class="rb" data-demo="st-ad04"><span class="cd">ST-AD-04</span>Tin sắp hết hạn (45 giây)</button>
+      <button class="rb" data-demo="st-ad05"><span class="cd">ST-AD-05</span>Đã gửi 10 tin trong 1 phút</button>
+      <button class="rb" data-demo="st-ad06"><span class="cd">ST-AD-06</span>Điền 2.001 ký tự vào ô soạn</button>
+      <button class="rb" data-demo="st-ad07"><span class="cd">ST-AD-07</span>Bị trưởng nhóm xóa khỏi CLB cầu lông</button>
+      <button class="rb" data-demo="st-ad08"><span class="cd">ST-AD-08</span>CLB cầu lông bị giải tán</button>
+      <button class="rb" data-demo="st-ad09"><span class="cd">ST-AD-09</span>Nhận quyền trưởng nhóm CLB cầu lông</button>
+      <button class="rb" data-demo="st-ad10"><span class="cd">ST-AD-10</span>Lời mời vừa bị hủy</button>
+      <label class="rchk"><input type="checkbox" id="opt-full"><span class="cd">ST-AD-11</span><span>Nhóm đủ 50 ở lần mời / duyệt / đồng ý tới</span></label>
+      <button class="rb" data-demo="st-ad12"><span class="cd">ST-AD-12</span>Biệt danh vừa rời nhóm khi đang chọn</button>
+      <button class="rb" data-demo="st-ad13"><span class="cd">ST-AD-13</span>Nhóm chỉ còn trưởng nhóm</button>
+      <p class="rail-note" style="margin:6px 0 0">ST-AD-14: các ô ST-06, ST-07, ST-09 ở mục trên dùng chung cho nhóm ẩn danh.</p>
+    </section>
+
+    <section>
+      <button class="rb" data-demo="reset">Đặt lại dữ liệu mẫu</button>
+    </section>
+  </div>
+</aside>
+
+<div class="stage" id="stage" data-frame="auto">
+  <div class="app" id="app"><div id="view"></div><div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div></div>
+</div>
+
+<script>
+'use strict';
+/* ------------------------------------------------------------------
+   Tiện ích
+------------------------------------------------------------------ */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));  // UI-09: chữ thuần
+const nfc=s=>String(s).normalize('NFC');
+const cp=s=>[...nfc(s)].length;                                // đếm theo code point sau NFC (V-07)
+const low=s=>nfc(s).toLocaleLowerCase('vi');                   // không phân biệt hoa thường, CÓ phân biệt dấu (FRS-06)
+const num=n=>n.toLocaleString('vi-VN');
+const pad=n=>String(n).padStart(2,'0');
+const MIN=6e4,HOUR=36e5,DAY=864e5;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const coarse=matchMedia('(pointer: coarse)');
+const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+
+/* Danh mục thông báo – nguyên văn FRS mục 3.6 */
+const M={
+  'E-GEN-01':'Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.',
+  'E-GEN-02':f=>`Vui lòng nhập ${f}.`,
+  'E-GEN-03':'Không tìm thấy người dùng đã chọn. Vui lòng chọn lại.',
+  'E-TK01-01':'Tên đăng nhập đã tồn tại, vui lòng chọn tên khác.',
+  'E-TK01-02':'Tên đăng nhập phải dài 3–30 ký tự, chỉ gồm chữ thường không dấu, số, dấu chấm hoặc gạch dưới.',
+  'E-TK01-03':'Vui lòng nhập tên hiển thị (tối đa 50 ký tự).',
+  'E-TK02-01':'Mật khẩu phải có ít nhất 8 ký tự, gồm cả chữ và số.',
+  'E-TK03-01':'Tên đăng nhập hoặc mật khẩu không đúng.',
+  'E-TK03-02':'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+  'E-TK03-03':'Vui lòng nhập tên đăng nhập và mật khẩu.',
+  'E-TK04-01':'Mật khẩu cũ không đúng.',
+  'E-CH02-01':'Tin nhắn vượt quá 5.000 ký tự.',
+  'E-CH02-03':'Không tìm thấy hội thoại hoặc bạn không có quyền truy cập.',
+  'E-CH03-01':'Không tải được tin nhắn. Vui lòng thử lại.',
+  'E-NH01-01':'Vui lòng nhập tên nhóm (tối đa 100 ký tự).',
+  'E-NH01-02':'Vui lòng chọn ít nhất 2 thành viên.',
+  'I-TK01':'Đăng ký thành công. Vui lòng đăng nhập.',
+  'I-TK04':'Đổi mật khẩu thành công.',
+  'I-TK05':'Đã cập nhật tên hiển thị.',
+  'I-TK06':'Không tìm thấy người dùng phù hợp.',
+  'I-TK06-2':'Nhập ít nhất 2 ký tự để tìm.',
+  'I-CH03':'Đã hiển thị toàn bộ tin nhắn.',
+  'I-CH06':'Chưa có cuộc trò chuyện nào. Hãy tìm đồng nghiệp để bắt đầu.',
+  'I-NH03':'Bạn không còn là thành viên của nhóm này.',
+  'I-GEN-01':'Mất kết nối. Đang thử kết nối lại…',
+  /* AD – Nhóm chat ẩn danh (FRS mục 3.6, nguyên văn; khớp shared/src/messages.ts) */
+  'E-AD02-01':'Người này đã là thành viên của nhóm.',
+  'E-AD02-02':'Người này đang có lời mời chờ xử lý.',
+  'E-AD02-03':'Nhóm đã đủ 50 thành viên (tính cả lời mời đang chờ).',
+  'E-AD04-01':'Bạn gửi quá nhanh. Mỗi người chỉ gửi được tối đa 10 tin mỗi phút trong một nhóm.',
+  'E-AD04-02':'Tin nhắn vượt quá 2.000 ký tự.',
+  'E-AD05-01':'Chỉ trưởng nhóm mới thực hiện được thao tác này.',
+  'E-AD06-01':'Trưởng nhóm cần chuyển quyền hoặc giải tán nhóm trước khi rời nhóm.',
+  'E-AD06-02':'Biệt danh đã chọn không còn là thành viên của nhóm. Vui lòng chọn lại.',
+  'I-AD01-01':'Chưa có nhóm ẩn danh nào.',
+  'I-AD02-01':'Đã gửi lời mời.',
+  'I-AD02-02':'Đã gửi đề xuất tới trưởng nhóm.',
+  'I-AD02-03':'Bạn được mời vào nhóm ẩn danh',
+  'I-AD02-04':'Không có lời mời nào.',
+  'I-AD02-05':'Không có yêu cầu nào đang chờ.',
+  'I-AD03-01':(g,a)=>`Bạn đã tham gia nhóm «${g}» với biệt danh ${a}. Mọi người trong nhóm chỉ thấy bạn là ${a}.`,
+  'I-AD03-02':a=>`Bạn là ${a}`,
+  'I-AD03-03':t=>`Bạn đang ẩn danh dưới tên một loại quả. Tin nhắn tự xóa sau ${t}. Trưởng nhóm biết ai được mời vào nhóm, nhưng không ai biết tin nào do ai gửi. Nhóm dùng để giải trí – hãy giữ lời lẽ lịch sự.`,
+  'I-AD04-01':n=>`còn ${n} phút`,
+  'I-AD04-02':'còn dưới 1 phút',
+  'I-AD04-03':t=>`Chưa có tin nhắn nào. Tin nhắn trong nhóm tự xóa sau ${t}.`,
+  'I-AD06-01':'Bạn đã trở thành trưởng nhóm.',
+  'I-AD06-02':g=>`Nhóm ẩn danh «${g}» đã bị giải tán.`,
+  'S-AD-01':a=>`${a} đã tham gia nhóm`,
+  'S-AD-02':a=>`${a} đã rời nhóm`,
+  'S-AD-03':a=>`${a} đã bị xóa khỏi nhóm`,
+  'S-AD-04':'Trưởng nhóm đã được chuyển giao',
+  'S-AD-05':'Trưởng nhóm đã xóa lịch sử trò chuyện',
+  'C-AD-01':'Xóa tin này? Mọi thành viên sẽ không còn thấy tin.',
+  'C-AD-02':'Xóa toàn bộ hội thoại? Mọi tin trong nhóm sẽ bị xóa và không thể khôi phục.',
+  'C-AD-03':a=>`Xóa ${a} khỏi nhóm?`,
+  'C-AD-04':g=>`Bạn chắc chắn muốn rời nhóm «${g}»?`,
+  'C-AD-05':'Bạn là trưởng nhóm. Trước khi rời nhóm, hãy chuyển quyền cho một thành viên khác hoặc giải tán nhóm.',
+  'C-AD-06':a=>`Chuyển quyền trưởng nhóm cho ${a}? Bạn sẽ trở thành thành viên thường và giữ nguyên biệt danh.`,
+  'C-AD-07':g=>`Giải tán nhóm «${g}»? Mọi tin, thành viên và lời mời sẽ bị xóa. Không thể khôi phục.`
+};
+
+const ICON={
+  x:'<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  xs:'<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  back:'<svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4.5M9 4.5L3.5 10 9 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  down:'<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  search:'<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  app:'<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v8a2.5 2.5 0 01-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 014 13.5z" fill="currentColor"/><path d="M8 8.5h8M8 11.5h5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  warn:'<span aria-hidden="true">⚠</span>',
+  chats:'<svg width="96" height="80" viewBox="0 0 96 80" aria-hidden="true"><path d="M10 12a8 8 0 018-8h38a8 8 0 018 8v22a8 8 0 01-8 8H30l-12 10V42h0a8 8 0 01-8-8z" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/><path d="M40 38h40a8 8 0 018 8v18a8 8 0 01-8 8h-2v8l-10-8H40a8 8 0 01-8-8V46" fill="#fff" stroke="#6B7280" stroke-width="2"/><path d="M22 20h30M22 28h20" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round"/><path d="M46 52h30M46 60h18" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>'
+};
+
+/* Avatar: màu theo id chia lấy dư cho 5 (mục 3.11.1); 1 chữ cái đầu viết hoa sau NFC (UI-11, V-06) */
+const PALETTE=['#1D4ED8','#047857','#6D28D9','#B45309','#BE185D'];
+function colorFor(id){ return PALETTE[Math.abs(Number(id)||0)%PALETTE.length]; }
+function initial(name){ const s=nfc(name).trim(); return s?[...s][0].toLocaleUpperCase('vi'):'?'; }
+const givenName=n=>n.trim().split(/\s+/).pop();
+function avatar(id,name,size=40){
+  return `<span class="av av-${size}" style="--av:${colorFor(id)}" aria-hidden="true">${esc(initial(name))}</span>`;
+}
+
+/* AD – danh sách quả làm biệt danh (khớp FRUIT_ALIASES trong shared/src/anon.ts; null = quả không có emoji) */
+const FRUITS=[['xoai','Xoài','🥭'],['chuoi','Chuối','🍌'],['dua-hau','Dưa hấu','🍉'],['dua','Dứa','🍍'],['nho','Nho','🍇'],['cam','Cam','🍊'],['chanh','Chanh','🍋'],['tao','Táo','🍎'],['le','Lê','🍐'],['dao','Đào','🍑'],['dau-tay','Dâu tây','🍓'],['kiwi','Kiwi','🥝'],['dua-luoi','Dưa lưới','🍈'],['anh-dao','Anh đào','🍒'],['dua-xiem','Dừa','🥥'],['bo','Bơ','🥑'],['viet-quat','Việt quất','🫐'],['tao-xanh','Táo xanh','🍏'],['thanh-long','Thanh long',null],['sau-rieng','Sầu riêng',null],['mang-cut','Măng cụt',null],['chom-chom','Chôm chôm',null],['vai','Vải',null],['nhan','Nhãn',null],['buoi','Bưởi',null],['oi','Ổi',null],['mit','Mít',null],['na','Na',null],['khe','Khế',null],['vu-sua','Vú sữa',null],['hong-xiem','Hồng xiêm',null],['man','Mận',null],['du-du','Đu đủ',null],['luu','Lựu',null]].map(([code,name,emoji])=>({code,name,emoji}));
+const FRUIT=Object.fromEntries(FRUITS.map(f=>[f.code,f]));
+const alias=code=>FRUIT[code]||{code,name:code,emoji:null};
+const aLabel=code=>{const a=alias(code);return a.emoji?`${a.emoji} ${a.name}`:a.name};          // "{biệt danh}" (FRS 3.8)
+function aliasColorIndex(code){ let h=0; for(const ch of code) h=(h*31+ch.codePointAt(0))>>>0; return h%5; }   // LLD 3.14.2
+/* Biệt danh: emoji trong ô 32 px; quả không có emoji → ảnh chữ cái trên nền màu theo mã quả (mục 3.16.6). KHÔNG dùng tên thật. */
+function aliasAv(code,size=32){            // size: 24 | 32 | 40 | 64
+  const a=alias(code), cls={24:'al-sm',40:'al-40',64:'al-64'}[size]||'';
+  if(a.emoji) return `<span class="al ${cls}" aria-hidden="true">${a.emoji}</span>`;
+  const st=size===24?';width:24px;height:24px;font-size:var(--fs-xs)':'';
+  return `<span class="av av-${size===24?32:size}" style="--av:${PALETTE[aliasColorIndex(code)]}${st}" aria-hidden="true">${esc(initial(a.name))}</span>`;
+}
+const ttlLabel=ms=>ms%MIN===0?`${ms/MIN} phút`:`${Math.round(ms/1000)} giây`;                 // anonTtlLabel
+const remain=exp=>{const ms=exp-Date.now();return ms<MIN?M['I-AD04-02']:M['I-AD04-01'](Math.ceil(ms/MIN))};   // I-AD04-01/02
+
+/* Thời gian theo UI-10: hôm nay HH:mm; hôm qua "Hôm qua"; cũ hơn dd/MM/yyyy */
+function sameDay(a,b){a=new Date(a);b=new Date(b);return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dmy=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
+function dayLabel(t){ const now=Date.now(); if(sameDay(t,now)) return 'Hôm nay'; if(sameDay(t,now-DAY)) return 'Hôm qua'; return dmy(t); }
+function listTime(t){ const now=Date.now(); if(sameDay(t,now)) return hm(t); if(sameDay(t,now-DAY)) return 'Hôm qua'; return dmy(t); }
+
+/* ------------------------------------------------------------------
+   Dữ liệu mẫu (tên người là dữ liệu tự đặt, khớp dữ liệu test ở 11-test-cases.md)
+------------------------------------------------------------------ */
+const S={};
+let seq=1000;
+function seed(){
+  Object.assign(S,{
+    users:[
+      {id:1,username:'an.nguyen',name:'An Nguyễn',pw:'Matkhau123'},
+      {id:2,username:'binh.tran',name:'Trần Thị Bình',pw:'Matkhau123'},
+      {id:3,username:'chi.le',name:'Lê Thị Chi',pw:'Matkhau123'},
+      {id:4,username:'dung.pham',name:'Phạm Đức Dũng',pw:'Matkhau123'},
+      {id:5,username:'lananh.hoang',name:'Hoàng Lan Anh',pw:'Matkhau123'},
+      {id:6,username:'ha.pham',name:'Phạm Thu Hà',pw:'Matkhau123'},
+      {id:7,username:'khanh.vu',name:'Vũ Quốc Khánh',pw:'Matkhau123'},
+      {id:8,username:'cuc.chu',name:'Chu Thị Cúc',pw:'Matkhau123'},
+      {id:9,username:'em.vo',name:'Võ Văn Em',pw:'Matkhau123'},
+      {id:10,username:'thang.ngo',name:'Ngô Đức Thắng',pw:'Matkhau123'},
+      {id:11,username:'mai.bui',name:'Bùi Thị Mai',pw:'Matkhau123'},
+      {id:12,username:'an.dang',name:'Đặng Văn Ân',pw:'Matkhau123'}
+    ],
+    convs:{},unread:{},me:null,r:{name:'login'},intended:null,flash:null,authErr:null,prefill:null,
+    online:true,failNext:false,loadErrNext:false,autoReply:true,
+    list:'ready',convState:{},infoOpen:false,drafts:{},loadingOlder:false,olderErr:false,
+    mainKey:null,view:'app',q:'',searchState:'idle',notice:null
+  });
+  const T0=new Date().setHours(0,0,0,0), now=Date.now();
+  const conv=c=>{c.messages=[];c.visible=50;S.convs[c.id]=c;return c};
+  const put=(cid,uid,text,at,kind='text')=>{const m={id:'m'+(seq++),convId:cid,senderId:uid,text,at,kind,status:'sent'};S.convs[cid].messages.push(m);return m};
+  const mem=(...ids)=>ids.map(([userId,joinedAt])=>({userId,joinedAt}));
+
+  // 11: 1-1 với Bình, lịch sử dài để thử tải thêm 50 tin (CH-03, ST-08)
+  conv({id:'11',type:'direct',members:mem([1,T0-9*DAY],[2,T0-9*DAY])});
+  const POOL=[[2,'Sáng mai mình chốt lịch demo nhé.'],[1,'Dạ, để em kiểm tra lại lịch của nhóm.'],[2,'File báo cáo tuần chị để trong thư mục chung rồi.'],[1,'Em nhận được rồi, cảm ơn chị.'],[2,'Phần ngân sách quý 4 em xem giúp chị nhé.'],[1,'Em xem rồi, có hai mục cần chị duyệt lại.'],[2,'Chiều nay ai họp với khách hàng?'],[1,'Em với chị Chi, 15 giờ ở phòng họp tầng 3.'],[2,'Biên bản lần trước còn thiếu phần kết luận.'],[1,'Để em bổ sung trong hôm nay.'],[2,'Tuần sau nghỉ lễ thì lịch trực thế nào em?'],[1,'Mình chia ca như tháng trước được không chị?'],[2,'Được, em gửi bảng phân ca cho cả nhóm nhé.'],[1,'Dạ vâng.'],[2,'Mai em đi công tác Đà Nẵng à?'],[1,'Vâng, thứ Năm em về. Có gì chị nhắn em nhé.'],[2,'Đi đường cẩn thận nhé!'],[1,'Hợp đồng bên đối tác em gửi qua email rồi ạ.'],[2,'Ừ, chị thấy rồi. Để chị đọc kỹ phần điều khoản.'],[1,'Có gì chưa rõ chị cứ hỏi em.'],[2,'Ok em.']];
+  let k=0;
+  for(let d=6;d>=1;d--) for(let i=0;i<21;i++){const [u,t]=POOL[k++%POOL.length];put('11',u,t,T0-d*DAY+(8*60+30+i*22)*MIN)}
+  put('11',2,'Chào An, chiều nay họp lúc mấy giờ nhỉ?',now-58*MIN);
+  put('11',1,'Khoảng 14 giờ chị ạ.\nEm gửi tài liệu trước để mọi người đọc.',now-52*MIN);
+  put('11',2,'Ok em. Chị xem trước phần ngân sách.',now-14*MIN);
+  put('11',2,'À, phòng họp tầng 3 nhé.',now-13*MIN);
+  put('11',2,'Em gửi giúp chị biên bản họp sáng nay nhé.',now-12*MIN);
+
+  // 12: nhóm, An là trưởng nhóm
+  conv({id:'12',type:'group',name:'Dự án Website',ownerId:1,members:mem([1,T0-10*DAY],[3,T0-10*DAY+1],[2,T0-10*DAY+2],[4,now-61*MIN])});
+  put('12',1,'Chào cả nhóm, mình lập nhóm để trao đổi về website mới.',T0-DAY+16*HOUR);
+  put('12',3,'Ok anh.',T0-DAY+16*HOUR+3*MIN);
+  put('12',2,'Mọi người xem giúp bản thiết kế trang chủ mới nhé. Có gì góp ý trước 15 giờ ạ.',now-2*HOUR);
+  put('12',3,'Phần đầu trang ổn rồi.',now-115*MIN);
+  put('12',3,'Phần chân trang mình nghĩ nên thêm số điện thoại hỗ trợ.',now-114*MIN);
+  put('12',1,'An Nguyễn đã thêm Phạm Đức Dũng vào nhóm',now-61*MIN,'system');
+  put('12',4,'Chào cả nhóm ạ!',now-58*MIN);
+  put('12',2,'Chào Dũng nhé.',now-57*MIN);
+  put('12',1,'Mình sẽ tổng hợp ý kiến trước 17 giờ.',now-30*MIN);
+
+  // 13: nhóm, An là thành viên thường
+  conv({id:'13',type:'group',name:'Phòng Kế toán',ownerId:5,members:mem([5,T0-30*DAY],[1,T0-30*DAY+1],[6,T0-30*DAY+2],[7,T0-20*DAY])});
+  put('13',5,'Các bạn nhớ cập nhật bảng chi phí tháng 11 nhé.',T0-DAY+9*HOUR);
+  put('13',6,'Dạ em cập nhật rồi ạ.',T0-DAY+9*HOUR+5*MIN);
+  put('13',5,'Hạn nộp chứng từ quý này là thứ Sáu.',now-40*MIN);
+  put('13',7,'Em gửi thêm hóa đơn công tác vào chiều nay.',now-35*MIN);
+
+  conv({id:'14',type:'direct',members:mem([1,T0-5*DAY],[3,T0-5*DAY])});
+  put('14',3,'An gửi mình file hợp đồng bản cuối nhé.',T0-DAY+17*HOUR+30*MIN);
+  put('14',1,'Đây Chi, bản đã ký ở trang 4.',T0-DAY+17*HOUR+38*MIN);
+  put('14',3,'Ok, cảm ơn An!',T0-DAY+17*HOUR+40*MIN);
+
+  conv({id:'15',type:'direct',members:mem([1,T0-4*DAY],[4,T0-4*DAY])});
+  put('15',4,'Mai mình gặp nhau ở phòng họp tầng 2 lúc 9 giờ nhé.',T0-2*DAY+10*HOUR);
+
+  // 99: hội thoại An KHÔNG thuộc về, để thử ST-13 / AT-06
+  conv({id:'99',type:'group',name:'Ban giám đốc',ownerId:10,members:mem([10,T0-60*DAY],[5,T0-60*DAY],[7,T0-60*DAY])});
+  put('99',10,'Lịch họp giao ban tuần sau dời sang thứ Ba.',T0-DAY+8*HOUR);
+
+  S.unread={1:{'11':3,'13':2}};
+  seedAnon();
+}
+
+/* ---------- AD: dữ liệu mẫu nhóm ẩn danh ----------
+   Nhóm lưu biệt danh theo mã quả; tin chỉ giữ biệt danh để hiển thị (người gửi thật chỉ dùng để biết tin nào là "Bạn").
+   used = mọi biệt danh đã từng cấp trong nhóm, không cấp lại (R-AD-12). */
+function seedAnon(){
+  const now=Date.now(), TTL=15*MIN;
+  Object.assign(S,{anon:{},anonInv:[],anonNew:new Set(),anonState:{},anonOpen:true,anonTtl:TTL,anonFullNext:false,anonSends:{},warnOpen:false});
+  const grp=(id,name,ownerId,mem)=>S.anon[id]={id,name,ownerId,members:mem.map(([userId,code])=>({userId,alias:code})),used:mem.map(m=>m[1]),msgs:[]};
+  const say=(gid,code,text,ago,kind='text')=>{const g=S.anon[gid],at=now-ago*MIN,m=g.members.find(x=>x.alias===code);
+    g.msgs.push({id:'am'+(seq++),gid,alias:kind==='system'?null:code,senderId:m?m.userId:null,kind,text,at,exp:at+TTL,status:'sent'})};
+  // a1: An là trưởng nhóm
+  grp('a1','Hội trà chiều',1,[[1,'dua-hau'],[2,'chuoi'],[3,'sau-rieng'],[4,'xoai']]);
+  say('a1',null,M['S-AD-01'](aLabel('xoai')),11,'system');
+  say('a1','chuoi','Trưa nay ăn bún chả không cả nhà?',9);
+  say('a1','sau-rieng','Đi luôn! Quán đầu ngõ nhé 🍜',7);
+  say('a1','dua-hau','Cho mình một suất nhé.\nMình đến muộn 10 phút.',3);
+  say('a1','xoai','Mình nữa, nhớ gọi thêm chả nem 🙋',2);
+  // a2: An là thành viên thường; trưởng nhóm là Vũ Quốc Khánh (7)
+  grp('a2','CLB cầu lông',7,[[7,'dua'],[1,'nho'],[6,'cam'],[2,'tao']]);
+  say('a2','dua','Tối thứ Sáu ai đánh đôi không?',6);
+  say('a2','cam','Mình đăng ký! Sân số 3 nhé 🏸',4);
+  S.anonNew.add('a2');
+  // a3: An chỉ có lời mời; a4: nhóm chỉ có An, chưa có tin (ST-AD-03, ST-AD-13)
+  grp('a3','Góc chia sẻ',11,[[11,'kiwi'],[8,'dao']]);
+  grp('a4','Nhóm mới lập',1,[[1,'cam']]);
+  const inv=(gid,uid,status,agoDays)=>S.anonInv.push({id:'ai'+(seq++),gid,uid,status,at:now-agoDays*DAY,exp:now+(7-agoDays)*DAY});
+  inv('a3',1,'pending_invitee',1);
+  inv('a1',9,'pending_owner',1);       // đề xuất của một thành viên thường – không lưu ai đề xuất ra giao diện (R-AD-08)
+  inv('a1',10,'pending_invitee',4);
+}
+
+const U=id=>S.users.find(u=>u.id===id);
+const me=()=>U(S.me);
+const isMember=(c,uid=S.me)=>!!c&&c.members.some(m=>m.userId===uid);
+const lastAt=c=>c.messages.length?c.messages[c.messages.length-1].at:Math.max(...c.members.map(m=>m.joinedAt));
+const myConvs=()=>Object.values(S.convs).filter(c=>isMember(c)&&(c.type==='group'||c.messages.length||c.createdBy===S.me)).sort((a,b)=>lastAt(b)-lastAt(a));
+const other=c=>U(c.members.find(m=>m.userId!==S.me)?.userId)||{id:0,name:'(Không rõ)',username:''};
+const title=c=>c.type==='group'?c.name:other(c).name;
+const avId=c=>c.type==='group'?c.id:other(c).id;
+const unreadOf=(cid,uid=S.me)=>(S.unread[uid]||{})[cid]||0;
+const inc=(uid,cid)=>{(S.unread[uid]??={})[cid]=unreadOf(cid,uid)+1};
+const totalUnread=()=>myConvs().reduce((s,c)=>s+unreadOf(c.id),0);
+const isOpen=cid=>S.me&&S.r.name==='conv'&&S.r.id===cid&&S.convState[cid]==='ready'&&isMember(S.convs[cid]);
+const badgeText=n=>n>99?'99+':String(n);
+
+/* AD – truy vấn dữ liệu nhóm ẩn danh */
+const AG=id=>S.anon[id];
+const aMember=(g,uid=S.me)=>!!g&&g.members.some(m=>m.userId===uid);
+const myAlias=g=>g.members.find(m=>m.userId===S.me)?.alias;
+const isOwner=g=>!!g&&g.ownerId===S.me;
+const myAnon=()=>Object.values(S.anon).filter(g=>aMember(g)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+const byFruit=(a,b)=>alias(a).name.localeCompare(alias(b).name,'vi')||a.localeCompare(b);   // R-AD-14a
+const live=i=>i.exp>Date.now()&&!!S.anon[i.gid];
+const invitesForMe=()=>S.anonInv.filter(i=>i.uid===S.me&&i.status==='pending_invitee'&&live(i));
+const pendingOf=g=>S.anonInv.filter(i=>i.gid===g.id&&(i.status==='pending_owner'||i.status==='pending_invitee')&&live(i));
+const isAnonOpen=gid=>S.me&&S.r.name==='anon'&&S.r.id===gid&&S.anonState[gid]==='ready'&&aMember(AG(gid));
+function newAlias(g){                     // biệt danh chưa từng dùng trong nhóm (R-AD-11, R-AD-12); hết thì thêm số (R-AD-11a)
+  const free=FRUITS.filter(f=>!g.used.includes(f.code));
+  const code=free.length?pick(free).code:pick(FRUITS).code+'-2';
+  g.used.push(code); return code;
+}
+
+/* ------------------------------------------------------------------
+   Điều hướng: #/dang-ky, #/dang-nhap, #/hoi-thoai/<số>, #/ (UI-08)
+------------------------------------------------------------------ */
+function parse(){
+  const h=decodeURIComponent(location.hash.slice(1))||'/';
+  let m;
+  if(h==='/dang-ky') return {name:'register'};
+  if(h==='/dang-nhap') return {name:'login'};
+  if((m=h.match(/^\/hoi-thoai\/(\d+)$/))) return {name:'conv',id:m[1]};
+  if((m=h.match(/^\/an-danh\/(a\d+)$/))) return {name:'anon',id:m[1]};   // AD: SC-13
+  return {name:'home'};
+}
+function go(h){ if(location.hash==='#'+h) onRoute(); else location.hash=h; }
+function onRoute(){
+  const r=parse();
+  closeMenu();
+  if(S.view==='tokens'){S.view='app';S.mainKey=null;$('#view').innerHTML=''}
+  const pub=r.name==='login'||r.name==='register';
+  if(!S.me&&!pub){ S.intended=r.name==='home'?null:location.hash.slice(1); location.replace('#/dang-nhap'); return; }
+  if(S.me&&pub){ location.replace('#/'); return; }
+  if(dlg) closeDialog(false);
+  // ST-13: không phải thành viên → dải E-CH02-03, về SC-03, không hiện bất kỳ nội dung nào
+  if(S.me&&r.name==='conv'&&!isMember(S.convs[r.id])){
+    showNotice('err',M['E-CH02-03']); location.replace('#/'); return;
+  }
+  // AD: người không phải thành viên (chưa đồng ý, đã bị xóa, nhóm đã giải tán) nhận đúng câu E-CH02-03 (GR-AD-01)
+  if(S.me&&r.name==='anon'&&!aMember(AG(r.id))){
+    showNotice('err',M['E-CH02-03']); location.replace('#/'); return;
+  }
+  const prev=S.r;
+  S.r=r;
+  if(r.name!==prev.name||prev.id!==r.id){ S.loadingOlder=false; S.olderErr=false; S.infoOpen=false; }
+  if(r.name==='conv'&&prev.id!==r.id){
+    const c=S.convs[r.id]; c.visible=50;
+    if(!S.convState[r.id]) startLoadConv(r.id);
+  }
+  if(r.name==='anon'&&(prev.name!=='anon'||prev.id!==r.id)){
+    S.anonNew.delete(r.id); S.warnOpen=false;     // mở nhóm → tắt chấm của nhóm (R-AD-23)
+    if(!S.anonState[r.id]) startLoadAnon(r.id);
+  }
+  render();
+}
+window.addEventListener('hashchange',onRoute);
+
+/* ------------------------------------------------------------------
+   Vẽ giao diện
+------------------------------------------------------------------ */
+function render(){
+  updateTitle();
+  if(S.view==='tokens') return;
+  if(!S.me){ renderAuth(); return; }
+  if(!$('#view .shell')) buildShell();
+  renderTop(); renderBanner(); renderList(); renderMain(); renderInfo(); setView();
+}
+function updateTitle(){
+  const n=S.me?totalUnread():0;
+  document.title=n?`(${badgeText(n)}) Chat nội bộ`:'Chat nội bộ';
+}
+
+/* ---------- SC-01 / SC-02 ---------- */
+function field({id,label,type='text',value='',hint='',auto='',pw=false,readonly=false,placeholder=''}){
+  const desc=[hint&&id+'-hint',id+'-err'].filter(Boolean).join(' ');
+  return `<div class="field"><label for="${id}">${label}</label>
+    <div class="${pw?'pw':''}"><input class="input" id="${id}" name="${id}" type="${pw?'password':type}" value="${esc(value)}"
+      ${auto?`autocomplete="${auto}"`:''} aria-describedby="${desc}" ${readonly?'readonly':''} ${placeholder?`placeholder="${esc(placeholder)}"`:''} spellcheck="false">
+    ${pw?`<button type="button" class="pw-t" data-act="pw-toggle" data-for="${id}" aria-label="Hiện mật khẩu">Hiện</button>`:''}</div>
+    ${hint?`<p class="hint" id="${id}-hint">${hint}</p>`:''}<p class="err" id="${id}-err"></p></div>`;
+}
+function setErr(input,msg){
+  if(!input) return;
+  const e=$('#'+input.id+'-err');
+  if(e) e.innerHTML=msg?`${ICON.warn}<span>${esc(msg)}</span>`:'';
+  if(msg) input.setAttribute('aria-invalid','true'); else input.removeAttribute('aria-invalid');
+}
+/* Kiểm tra dữ liệu – FRS mục 3.4 */
+const V={
+  username(v){ if(!v) return M['E-GEN-02']('tên đăng nhập'); return /^[a-z0-9._]{3,30}$/.test(v)?'':M['E-TK01-02']; },
+  displayName(v){ const n=cp(v.trim()); return n<1||n>50?M['E-TK01-03']:''; },
+  groupName(v){ const n=cp(v.trim()); return n<1||n>100?M['E-NH01-01']:''; },
+  password(v,label='mật khẩu'){ if(!v) return M['E-GEN-02'](label); return cp(v)<8||!/\p{L}/u.test(v)||!/\p{N}/u.test(v)?M['E-TK02-01']:''; }
+};
+function busy(btn,on){
+  if(on){btn.dataset.label=btn.textContent;btn.innerHTML='<span class="spin" aria-hidden="true"></span>Đang xử lý…';btn.disabled=true}
+  else{btn.textContent=btn.dataset.label;btn.disabled=false}
+}
+
+function renderAuth(){
+  S.mainKey=null;
+  const v=$('#view'), reg=S.r.name==='register';
+  const p=S.prefill||{}; S.prefill=null;
+  const aerr=!reg&&S.authErr?`<div class="note note-err" role="alert">${ICON.warn}<span>${esc(S.authErr)}</span></div>`:''; S.authErr=null;
+  v.innerHTML=reg?`
+  <div class="auth"><main class="auth-card" aria-labelledby="t-reg">
+    <p class="wordmark">Chat nội bộ</p><h1 id="t-reg">Đăng ký</h1>
+    <div id="auth-err"></div>
+    <form data-form="register" novalidate>
+      ${field({id:'r-user',label:'Tên đăng nhập',value:p.user||'',auto:'username',placeholder:'vd: an.nguyen'})}
+      ${field({id:'r-pw',label:'Mật khẩu',value:p.pw||'',pw:true,auto:'new-password',placeholder:'Ít nhất 8 ký tự, có chữ và số'})}
+      ${field({id:'r-name',label:'Tên hiển thị',value:p.name||'',auto:'name',placeholder:'vd: Nguyễn Văn An'})}
+      <button class="btn btn-primary" type="submit">Đăng ký</button>
+    </form>
+    <p class="auth-alt">Đã có tài khoản? <a href="#/dang-nhap">Đăng nhập</a></p>
+  </main></div>`:`
+  <div class="auth"><main class="auth-card" aria-labelledby="t-login">
+    <p class="wordmark">Chat nội bộ</p><h1 id="t-login">Đăng nhập</h1>
+    <div id="auth-err">${aerr}</div>
+    <form data-form="login" novalidate>
+      ${field({id:'l-user',label:'Tên đăng nhập',value:p.user||'',auto:'username'})}
+      ${field({id:'l-pw',label:'Mật khẩu',value:p.pw||'',pw:true,auto:'current-password'})}
+      <button class="btn btn-primary" type="submit">Đăng nhập</button>
+    </form>
+    <p class="auth-alt">Chưa có tài khoản? <a href="#/dang-ky">Đăng ký</a></p>
+  </main></div>`;
+  if(p.validate) validateRegister(false);
+  const first=reg?$('#r-user'):(p.user?$('#l-pw'):$('#l-user'));
+  if(!p.validate) first?.focus({preventScroll:true});
+  if(S.flash){ toast(S.flash); S.flash=null; }
+}
+function validateRegister(focus=true){
+  const u=$('#r-user'),p=$('#r-pw'),n=$('#r-name');
+  setErr(u,V.username(u.value)); setErr(p,V.password(p.value)); setErr(n,V.displayName(n.value));
+  const bad=[u,p,n].find(i=>i.getAttribute('aria-invalid'));
+  if(bad&&focus) bad.focus();
+  return !bad;
+}
+
+/* ---------- Khung sau đăng nhập ---------- */
+function buildShell(){
+  $('#view').innerHTML=`
+  <button class="skip" data-act="skip">Bỏ qua đến nội dung chat</button>
+  <div class="shell" data-view="list">
+    <header class="top" id="top"></header>
+    <div id="banner" aria-live="polite"></div>
+    <div class="body" id="body">
+      <nav class="pane list-pane" aria-label="Danh sách hội thoại">
+        <div class="list-tools">
+          <div class="search-wrap">${ICON.search}<label for="search" class="sr-only">Tìm đồng nghiệp</label>
+            <input class="input" id="search" type="search" placeholder="Tìm đồng nghiệp…" autocomplete="off" aria-controls="list-body"></div>
+          <button class="btn btn-secondary btn-block" data-act="new-group" id="btn-group">Tạo nhóm</button>
+        </div>
+        <div class="list-body" id="list-body"></div>
+        <section class="anon-sec" id="anon-sec" aria-labelledby="anon-tg"></section>
+      </nav>
+      <main class="pane main-pane" id="main" tabindex="-1"></main>
+      <aside class="pane info" id="info" aria-labelledby="info-t" hidden></aside>
+    </div>
+  </div>`;
+  S.mainKey=null;
+  const q=$('#search');
+  const run=debounce(()=>{ if(!S.me) return; S.searchState='done'; renderList(); },300);
+  q.addEventListener('input',()=>{
+    S.q=q.value;
+    S.searchState=cp(q.value.trim())>=2?'loading':'idle';
+    renderList(); if(S.searchState==='loading') run();
+  });
+  q.addEventListener('keydown',e=>{ if(e.key==='Escape'&&q.value){ e.stopPropagation(); clearSearch(); } });
+}
+function clearSearch(){ const q=$('#search'); if(q) q.value=''; S.q=''; S.searchState='idle'; renderList(); }
+function renderTop(){
+  const u=me(), n=totalUnread();
+  $('#top').innerHTML=`<span class="brand"><span class="app-ic">${ICON.app}${n?`<span class="badge" aria-hidden="true">${badgeText(n)}</span>`:''}</span>
+      <span class="wordmark">Chat nội bộ</span>${n?`<span class="sr-only">, ${n} tin chưa đọc</span>`:''}</span>
+  <div class="menu-wrap">
+    <button class="me-btn" id="me-btn" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-controls="me-menu">
+      ${avatar(u.id,u.name,32)}<span class="me-name">Tài khoản</span>${ICON.down}</button>
+    <div class="menu" id="me-menu" role="menu" aria-label="Tài khoản" hidden>
+      <div class="menu-who" role="presentation"><b>${esc(u.name)}</b>@${esc(u.username)}</div>
+      <button role="menuitem" data-act="go-profile">Hồ sơ</button>
+      <button role="menuitem" data-act="go-password">Đổi mật khẩu</button>
+      <button role="menuitem" data-act="logout">Đăng xuất</button>
+    </div>
+  </div>`;
+}
+function renderBanner(){
+  const b=$('#banner'); if(!b) return;
+  if(!S.online){ b.innerHTML=`<div class="banner banner-warn" role="status"><span class="spin" aria-hidden="true"></span>${M['I-GEN-01']}</div>`; return; }
+  if(S.notice){ b.innerHTML=`<div class="banner banner-${S.notice.type}" role="alert">${ICON.warn}<span>${esc(S.notice.text)}</span></div>`; return; }
+  b.innerHTML='';
+}
+let noticeT;
+function showNotice(type,text,ms=5000){
+  S.notice={type,text}; renderBanner(); clearTimeout(noticeT);
+  noticeT=setTimeout(()=>{S.notice=null;renderBanner()},ms);
+}
+function setView(){
+  const r=S.r;let v='list';
+  if(r.name==='conv'||r.name==='anon') v=S.infoOpen?'info':'main';
+  $('.shell').dataset.view=v;
+}
+
+/* SC-03 */
+function convItem(c){
+  const n=unreadOf(c.id), sel=S.r.name==='conv'&&S.r.id===c.id;
+  const m=c.messages[c.messages.length-1];
+  let prev='Chưa có tin nhắn';
+  if(m){
+    if(m.kind==='system') prev=m.text;
+    else prev=(m.senderId===S.me?'Bạn: ':c.type==='group'?givenName(U(m.senderId).name)+': ':'')+m.text.replace(/\s+/g,' ');
+  }
+  return `<li><button class="conv${sel?' sel':''}${n?' unread':''}" data-act="open-conv" data-id="${c.id}"${sel?' aria-current="true"':''}>
+    ${avatar(avId(c),title(c),40)}
+    <span class="c-name">${esc(title(c))}</span>
+    <span class="c-time"><time datetime="${new Date(lastAt(c)).toISOString()}">${listTime(lastAt(c))}</time></span>
+    <span class="c-prev">${esc(prev)}</span>
+    ${n?`<span class="badge" aria-label="${n} tin chưa đọc">${badgeText(n)}</span>`:''}
+  </button></li>`;
+}
+function searchUsers(q,exclude=[]){
+  const k=low(q.trim()); if(cp(k)<2) return [];
+  return S.users.filter(u=>u.id!==S.me&&!exclude.includes(u.id)&&(low(u.name).includes(k)||low(u.username).includes(k)))
+    .sort((a,b)=>a.name.localeCompare(b.name,'vi')).slice(0,20);
+}
+const skRows=n=>`<div aria-busy="true"><span class="sr-only">Đang tải</span>`+Array.from({length:n},(_,i)=>`<div class="sk-conv" aria-hidden="true"><span class="sk sk-av"></span><span class="sk-lines"><span class="sk" style="height:14px;width:${55+i*7%30}%"></span><span class="sk" style="height:12px;width:${80-i*9%35}%"></span></span></div>`).join('')+'</div>';
+function renderList(){
+  const el=$('#list-body'); if(!el) return;
+  const focusId=document.activeElement?.closest?.('#list-body .conv')?.dataset.id;
+  if(S.q.trim()){                                        // SC-05: kết quả hiện ngay dưới ô tìm kiếm
+    const q=S.q.trim();
+    if(cp(q)<2) el.innerHTML=`<div class="results"><p class="hint">${M['I-TK06-2']}</p></div>`;          // ST-14
+    else if(S.searchState==='loading') el.innerHTML=skRows(3);
+    else{
+      const list=searchUsers(q);
+      el.innerHTML=list.length?`<p class="res-h" id="res-h">Kết quả tìm</p><ul class="results" aria-labelledby="res-h">`+list.map(u=>`<li><button class="res" data-act="start-chat" data-uid="${u.id}">${avatar(u.id,u.name,40)}<span class="res-nm"><b>${esc(u.name)}</b><span>${esc(u.username)}</span></span></button></li>`).join('')+`</ul>`
+        :`<div class="results"><p class="hint">${M['I-TK06']}</p></div>`;                            // ST-14
+    }
+  }else if(S.list==='loading'){                         // ST-04: 5 dòng giả, không có chữ "Đang tải…"
+    el.innerHTML=skRows(5);
+  }else if(S.list==='error'){                           // ST-06
+    el.innerHTML=`<div class="err-box" role="alert"><span>${ICON.warn} ${M['E-GEN-01']}</span><button class="btn btn-sm" data-act="retry-list">Thử lại</button></div>`;
+  }else{
+    const cs=myConvs();
+    el.innerHTML=cs.length?`<ul id="convs">${cs.map(convItem).join('')}</ul>`
+      :`<div class="empty">${ICON.chats}<p>${M['I-CH06']}</p><button class="btn btn-primary" data-act="focus-search">${ICON.search}Tìm đồng nghiệp</button></div>`;   // ST-03
+  }
+  if(focusId) $(`#list-body .conv[data-id="${focusId}"]`)?.focus({preventScroll:true});
+  updateTitle();
+  if($('#top')&&S.me) renderTopBadge();
+  renderAnon();
+}
+
+/* ---------- SC-10 Mục "Nhóm ẩn danh" (dưới danh sách hội thoại; KHÔNG cộng vào TB-01) ---------- */
+function renderAnon(){
+  const el=$('#anon-sec'); if(!el||!S.me) return;
+  const focusSel=document.activeElement&&el.contains(document.activeElement)&&document.activeElement.id?'#'+document.activeElement.id:null;
+  const gs=myAnon(), n=invitesForMe().length, any=gs.some(g=>S.anonNew.has(g.id));
+  const sel=S.r.name==='anon'?S.r.id:null;
+  el.classList.toggle('closed',!S.anonOpen);
+  el.innerHTML=`<div class="anon-h">
+      <button class="anon-tg" id="anon-tg" data-act="anon-toggle" aria-expanded="${S.anonOpen}" aria-controls="anon-body">${ICON.down}<span>Nhóm ẩn danh</span>${any?'<span class="dot" role="img" aria-label="Có tin mới"></span>':''}</button>
+      <button class="btn btn-secondary btn-sm" data-act="anon-invites" id="btn-invites"${n?` aria-label="Lời mời, ${n} lời mời đang chờ"`:''}>${n?`Lời mời (${n})`:'Lời mời'}</button>
+    </div>
+    <div class="anon-body" id="anon-body"${S.anonOpen?'':' hidden'}>
+      ${gs.length?`<ul aria-label="Danh sách nhóm ẩn danh">${gs.map(g=>`<li><button class="arow${g.id===sel?' sel':''}" data-act="open-anon" data-id="${g.id}" id="ar-${g.id}"${g.id===sel?' aria-current="true"':''}>
+          <span class="mask" aria-hidden="true">🎭</span><span class="nm">${esc(g.name)}</span>${S.anonNew.has(g.id)?'<span class="dot" role="img" aria-label="Có tin mới"></span>':''}</button></li>`).join('')}</ul>`
+        :`<p class="hint">${M['I-AD01-01']}</p>`}
+      <div class="anon-f"><button class="btn btn-secondary btn-sm btn-block" data-act="anon-new" id="btn-anon-new">+ Tạo nhóm ẩn danh</button></div>
+    </div>`;
+  if(focusSel) $(focusSel)?.focus({preventScroll:true});
+}
+function renderTopBadge(){
+  const ic=$('#top .app-ic'); if(!ic) return;
+  const n=totalUnread(), b=$('.badge',ic);
+  if(!n){ b?.remove(); return; }
+  if(b) b.textContent=badgeText(n); else ic.insertAdjacentHTML('beforeend',`<span class="badge" aria-hidden="true">${badgeText(n)}</span>`);
+}
+
+/* Khung giữa */
+function mainKey(){
+  const r=S.r;
+  if(r.name==='conv') return 'conv:'+r.id+':'+(S.convState[r.id]||'loading');
+  if(r.name==='anon') return 'anon:'+r.id+':'+(S.anonState[r.id]||'loading');
+  return 'home';
+}
+function renderMain(force){
+  const k=mainKey(); if(k===S.mainKey&&!force) return;
+  S.mainKey=k;
+  const el=$('#main'), r=S.r;
+  if(k==='home'){
+    el.innerHTML=`<div class="state-page">${ICON.chats}<p>Chọn một cuộc trò chuyện để bắt đầu</p></div>`;
+    return;
+  }
+  if(r.name==='anon') return renderAnonMain(el,AG(r.id),S.anonState[r.id]);
+  const c=S.convs[r.id], st=S.convState[r.id];
+  if(st==='loading'){
+    el.innerHTML=`<div class="ch" aria-hidden="true"><span class="sk" style="width:40px;height:40px;border-radius:50%"></span><span class="sk-lines" style="flex:1"><span class="sk" style="height:16px;width:160px"></span><span class="sk" style="height:12px;width:100px"></span></span></div>
+    <div class="log" aria-busy="true"><span class="sr-only">Đang tải tin nhắn</span>
+      ${[[0,55],[0,38],[1,46],[0,30],[1,60],[1,24]].map(([m,w])=>`<div class="row ${m?'mine':'other'} first" aria-hidden="true"><span class="sk sk-bubble" style="width:${w}%"></span></div>`).join('')}</div>`;
+    return;
+  }
+  if(st==='error'){
+    el.innerHTML=`<div class="ch"><button class="icon-btn back" data-act="back-list" aria-label="Quay lại danh sách">${ICON.back}</button></div>
+    <div class="state-page"><div class="err-box" role="alert" style="margin:0"><span>${ICON.warn} ${M['E-CH03-01']}</span><button class="btn btn-sm" data-act="retry-conv">Thử lại</button></div></div>`;
+    return;
+  }
+  el.innerHTML=`<header class="ch" id="chat-h"></header>
+    <div class="log" id="log" role="log" aria-live="polite" aria-label="Tin nhắn với ${esc(title(c))}" tabindex="0"></div>
+    <form class="composer" data-form="send" novalidate>
+      <div class="composer-row">
+        <label for="ta" class="sr-only">Nhập tin nhắn</label>
+        <textarea id="ta" rows="1" placeholder="Nhập tin nhắn… (Shift+Enter để xuống dòng)" aria-describedby="ta-err ta-count"></textarea>
+        <button class="btn btn-primary" type="submit" id="send-btn" disabled>Gửi</button>
+      </div>
+      <div class="composer-meta"><p class="err" id="ta-err"></p><span class="ta-count" id="ta-count"></span></div>
+    </form>`;
+  renderChatHeader(c);
+  renderLog(c,{bottom:true});
+  const ta=$('#ta'); ta.value=S.drafts[c.id]||''; updateComposer();
+  const log=$('#log');
+  log.addEventListener('scroll',()=>{ if(log.scrollTop<60) loadOlder(c); },{passive:true});
+  markRead(c.id);
+  if(!coarse.matches) ta.focus({preventScroll:true});
+}
+function renderChatHeader(c){
+  const h=$('#chat-h'); if(!h) return;
+  const g=c.type==='group', o=other(c);
+  h.innerHTML=`<button class="icon-btn back" data-act="back-list" aria-label="Quay lại danh sách">${ICON.back}</button>
+    ${avatar(avId(c),title(c),40)}
+    <div class="ch-title"><h2>${esc(title(c))}</h2><p class="ch-sub">${g?`${c.members.length} thành viên`:esc(o.username)}</p></div>
+    ${g?`<button class="btn btn-secondary btn-sm" data-act="toggle-info" id="btn-info" aria-expanded="${S.infoOpen}" aria-controls="info">Thông tin nhóm</button>`:''}`;
+}
+function markRead(cid){
+  if(unreadOf(cid)){ S.unread[S.me][cid]=0; renderList(); }
+}
+
+/* Tin nhắn */
+function logHTML(c){
+  const all=c.messages, start=Math.max(0,all.length-c.visible), msgs=all.slice(start);
+  if(!all.length) return `<div class="hello"><p>Hãy gửi lời chào đầu tiên.</p></div>`;
+  let h='';
+  if(S.olderErr) h+=`<div class="log-top" role="alert"><span class="err">${ICON.warn}<span>${M['E-CH03-01']}</span></span><button class="link" data-act="retry-older">Thử lại</button></div>`;
+  else if(S.loadingOlder) h+=`<div class="log-top" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">Đang tải tin cũ hơn</span></div>`;   // ST-08
+  else if(start===0) h+=`<div class="log-top">${M['I-CH03']}</div>`;                                                                                         // ST-08
+  const run=(a,b)=>a&&b&&a.kind==='text'&&b.kind==='text'&&a.senderId===b.senderId&&sameDay(a.at,b.at)&&Math.abs(b.at-a.at)<5*MIN;
+  msgs.forEach((m,i)=>{
+    const p=msgs[i-1];
+    if(!p||!sameDay(p.at,m.at)) h+=`<div class="day" role="separator"><span>${dayLabel(m.at)}</span></div>`;
+    if(m.kind==='system'){ h+=`<p class="sys">${esc(m.text)} · <time datetime="${new Date(m.at).toISOString()}">${hm(m.at)}</time></p>`; return; }   // FRS-14
+    const first=!run(p,m), mine=m.senderId===S.me, u=U(m.senderId), g=c.type==='group';
+    let av='';
+    if(!mine&&g) av=first?avatar(u.id,u.name,32):'<span class="av-sp"></span>';
+    let meta;
+    if(m.status==='pending') meta=`<div class="meta">Đang gửi…</div>`;
+    else if(m.status==='failed') meta=`<div class="meta fail">${ICON.warn}<span>Gửi lỗi</span><span aria-hidden="true">·</span><button class="link" data-act="resend" data-mid="${m.id}">Gửi lại</button></div>`;   // ST-09
+    else meta=`<div class="meta"><time datetime="${new Date(m.at).toISOString()}">${hm(m.at)}</time></div>`;
+    h+=`<div class="row ${mine?'mine':'other'}${first?' first':''}">${av}<div class="stack">
+      ${!mine&&g&&first?`<span class="sender" aria-hidden="true">${esc(u.name)}</span>`:''}
+      <div class="bubble ${m.status}"><span class="sr-only">${mine?'Bạn':esc(u.name)}, ${hm(m.at)}: </span>${esc(m.text)}</div>${meta}</div></div>`;
+  });
+  return h;
+}
+function renderLog(c,{bottom=false,keep=false}={}){
+  const log=$('#log'); if(!log) return;
+  const near=log.scrollHeight-log.scrollTop-log.clientHeight<120;
+  const pH=log.scrollHeight,pT=log.scrollTop;
+  log.innerHTML=logHTML(c);
+  if(keep) log.scrollTop=pT+(log.scrollHeight-pH);
+  else if(bottom||near) log.scrollTop=log.scrollHeight;
+}
+function loadOlder(c){
+  if(S.loadingOlder||S.olderErr||c.messages.length<=c.visible) return;
+  S.loadingOlder=true; renderLog(c,{keep:true});
+  const fail=S.loadErrNext; if(fail){S.loadErrNext=false;syncRail()}
+  setTimeout(()=>{
+    S.loadingOlder=false;
+    if(!isOpen(c.id)) return;
+    if(fail) S.olderErr=true; else c.visible+=50;
+    renderLog(c,{keep:true});
+  },800);
+}
+function refreshConv(cid){
+  renderList();
+  if(isOpen(cid)){ const c=S.convs[cid]; renderChatHeader(c); renderLog(c); if(S.infoOpen) renderInfo(); }
+}
+function startLoadConv(cid){
+  S.convState[cid]='loading';
+  const fail=S.loadErrNext; if(fail){S.loadErrNext=false;syncRail()}
+  setTimeout(()=>{ S.convState[cid]=fail?'error':'ready'; if(S.me&&S.r.id===cid) render(); },450);
+}
+
+/* ---------- SC-13 Nhóm ẩn danh (AD-03, AD-04, AD-05) ---------- */
+function startLoadAnon(gid){
+  S.anonState[gid]='loading';
+  const fail=S.loadErrNext; if(fail){S.loadErrNext=false;syncRail()}
+  setTimeout(()=>{ S.anonState[gid]=fail?'error':'ready'; if(S.me&&S.r.id===gid) render(); },450);
+}
+function renderAnonMain(el,g,st){
+  if(st==='loading'){                                   // ST-AD-14 → ST-04
+    el.innerHTML=`<div class="ch" aria-hidden="true"><span class="sk" style="width:40px;height:40px;border-radius:50%"></span><span class="sk-lines" style="flex:1"><span class="sk" style="height:16px;width:160px"></span><span class="sk" style="height:12px;width:120px"></span></span></div>
+    <div class="log" aria-busy="true"><span class="sr-only">Đang tải tin nhắn</span>
+      ${[[0,50],[0,36],[1,44],[0,30]].map(([m,w])=>`<div class="row ${m?'mine':'other'} first" aria-hidden="true"><span class="sk sk-bubble" style="width:${w}%"></span></div>`).join('')}</div>`;
+    return;
+  }
+  if(st==='error'){                                     // ST-AD-14 → ST-06
+    el.innerHTML=`<div class="ch"><button class="icon-btn back" data-act="back-list" aria-label="Quay lại danh sách">${ICON.back}</button></div>
+    <div class="state-page"><div class="err-box" role="alert" style="margin:0"><span>${ICON.warn} ${M['E-CH03-01']}</span><button class="btn btn-sm" data-act="retry-anon">Thử lại</button></div></div>`;
+    return;
+  }
+  el.innerHTML=`<header class="ch" id="chat-h"></header>
+    <p class="anon-warn${S.warnOpen?' open':''}" role="note" id="anon-warn">${ICON.warn}<span><span class="wt">${M['I-AD03-03'](ttlLabel(S.anonTtl))}</span>
+      <button class="link more" data-act="warn-more" aria-expanded="${S.warnOpen}" aria-controls="anon-warn">${S.warnOpen?'Thu gọn':'Xem thêm'}</button></span></p>
+    <div class="log anon-log" id="log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Tin nhắn trong nhóm ẩn danh ${esc(g.name)}" tabindex="0"></div>
+    <form class="composer" data-form="asend" novalidate>
+      <div class="composer-row">
+        <label for="ta" class="sr-only">Nhập tin nhắn</label>
+        <textarea id="ta" rows="1" placeholder="Nhập tin nhắn… (Shift+Enter để xuống dòng)" aria-describedby="ta-err ta-count"></textarea>
+        <button class="btn btn-primary" type="submit" id="send-btn" disabled>Gửi</button>
+      </div>
+      <div class="composer-meta"><p class="err" id="ta-err"></p><span class="ta-count" id="ta-count"></span></div>
+    </form>`;
+  renderAnonHeader(g);
+  renderAnonLog(g,{bottom:true});
+  const ta=$('#ta'); ta.value=S.drafts['a:'+g.id]||''; updateComposer();
+  if(!coarse.matches) ta.focus({preventScroll:true});
+}
+function renderAnonHeader(g){
+  const h=$('#chat-h'); if(!h) return;
+  const a=myAlias(g);
+  h.innerHTML=`<button class="icon-btn back" data-act="back-list" aria-label="Quay lại danh sách">${ICON.back}</button>
+    <span class="mask" aria-hidden="true">🎭</span>
+    <div class="ch-title"><h2>${esc(g.name)}</h2><p class="you">${aliasAv(a,24)}<span>${esc(M['I-AD03-02'](aLabel(a)))}</span></p></div>
+    <button class="btn btn-secondary btn-sm info-btn" data-act="toggle-info" id="btn-info" aria-label="Thông tin nhóm" aria-expanded="${S.infoOpen}" aria-controls="info"><span class="ic" aria-hidden="true">ⓘ</span><span class="tx">Thông tin nhóm</span></button>`;
+}
+/* Mỗi tin: biệt danh (hoặc "Bạn"), giờ gửi, thời gian còn lại; trưởng nhóm có nút "Xóa" trên MỌI tin, kể cả tin hệ thống */
+function anonLogHTML(g){
+  const now=Date.now(), msgs=g.msgs.filter(m=>m.exp>now);
+  if(!msgs.length) return `<div class="hello"><p>${M['I-AD04-03'](ttlLabel(S.anonTtl))}</p></div>`;   // ST-AD-03
+  const own=isOwner(g);
+  const del=(m,who)=>own&&m.status==='sent'?`<button class="del" data-act="anon-del" data-mid="${m.id}" aria-label="Xóa tin của ${esc(who)}">Xóa</button>`:'';
+  return msgs.map(m=>{
+    const rem=`<span class="rem" data-exp="${m.exp}">${remain(m.exp)}</span>`;
+    if(m.kind==='system') return `<p class="sys" data-mid="${m.id}" data-exp-row="${m.exp}"><span>${esc(m.text)}</span><span aria-hidden="true">·</span>${rem}${del(m,'hệ thống')}</p>`;
+    const mine=m.senderId===S.me, who=mine?'Bạn':aLabel(m.alias);
+    let meta;
+    if(m.status==='pending') meta=`<div class="meta">Đang gửi…</div>`;
+    else if(m.status==='failed') meta=`<div class="meta fail">${ICON.warn}<span>Gửi lỗi</span><span aria-hidden="true">·</span><button class="link" data-act="anon-resend" data-mid="${m.id}">Gửi lại</button></div>`;   // ST-AD-14 → ST-09
+    else meta=`<div class="meta"><time datetime="${new Date(m.at).toISOString()}">${hm(m.at)}</time><span aria-hidden="true">·</span>${rem}</div>`;
+    const sender=mine?`<span class="sender" aria-hidden="true">Bạn</span>`:`<span class="sender" aria-hidden="true">${esc(alias(m.alias).name)}</span>`;
+    return `<div class="row ${mine?'mine':'other'}" data-mid="${m.id}" data-exp-row="${m.exp}">${mine?del(m,who):aliasAv(m.alias,32)}<div class="stack">${sender}
+      <div class="bubble ${m.status}"><span class="sr-only">${esc(who)}, ${hm(m.at)}, ${m.status==='sent'?remain(m.exp):''}: </span>${esc(m.text)}</div>${meta}</div>${mine?'':del(m,who)}</div>`;
+  }).join('');
+}
+function renderAnonLog(g,{bottom=false}={}){
+  const log=$('#log'); if(!log) return;
+  const near=log.scrollHeight-log.scrollTop-log.clientHeight<120;
+  log.innerHTML=anonLogHTML(g);
+  if(bottom||near) log.scrollTop=log.scrollHeight;
+}
+function refreshAnon(gid){
+  renderAnon();
+  if(isAnonOpen(gid)){ const g=AG(gid); renderAnonHeader(g); renderAnonLog(g); if(S.infoOpen) renderInfo(); }
+}
+function anonSys(g,text){              // tin hệ thống: chỉ chứa biệt danh hoặc chữ "Trưởng nhóm" (R-AD-27)
+  const at=Date.now();
+  g.msgs.push({id:'am'+(seq++),gid:g.id,alias:null,senderId:null,kind:'system',text,at,exp:at+S.anonTtl,status:'sent'});
+}
+function anonSend(g,text){
+  const at=Date.now();
+  const m={id:'am'+(seq++),gid:g.id,alias:myAlias(g),senderId:S.me,kind:'text',text,at,exp:at+S.anonTtl,status:'pending'};
+  g.msgs.push(m); renderAnonLog(g,{bottom:true}); anonDeliver(m);
+}
+function anonDeliver(m){
+  const att=m.att=(m.att||0)+1;
+  m.status='pending'; refreshAnon(m.gid);
+  if(!S.online){ setTimeout(()=>{ if(m.att===att&&m.status==='pending'){m.status='failed';refreshAnon(m.gid)} },10000); return; }
+  const fail=S.failNext; if(fail){S.failNext=false;syncRail()}
+  setTimeout(()=>{
+    const g=AG(m.gid); if(m.att!==att||!g||!g.msgs.includes(m)) return;
+    if(fail) m.status='failed';
+    else{ m.status='sent'; m.at=Date.now(); m.exp=m.at+S.anonTtl; }   // máy chủ đặt thời điểm hết hạn (R-AD-17)
+    refreshAnon(m.gid);
+  },fail?900:500+Math.random()*300);
+}
+function anonIncoming(gid,uid,text){
+  const g=AG(gid); if(!g||!aMember(g,uid)) return;
+  const at=Date.now(), code=g.members.find(x=>x.userId===uid).alias;
+  g.msgs.push({id:'am'+(seq++),gid,alias:code,senderId:uid,kind:'text',text,at,exp:at+S.anonTtl,status:'sent'});
+  if(!isAnonOpen(gid)) S.anonNew.add(gid);           // chấm "có tin mới", không có số, không cộng TB-01 (R-AD-23)
+  refreshAnon(gid);
+}
+/* Tự xóa (R-AD-18, R-AD-20, X-AD-04): cập nhật "còn n phút"; tin tới hạn mờ dần 300 ms rồi biến mất, không cần tải lại */
+setInterval(()=>{
+  if(!S.anon) return;
+  const now=Date.now();
+  $$('#log .rem[data-exp]').forEach(e=>{ const t=remain(+e.dataset.exp); if(e.textContent!==t) e.textContent=t; });
+  Object.values(S.anon).forEach(g=>{
+    const dead=g.msgs.filter(m=>m.exp<=now&&m.status==='sent'); if(!dead.length) return;
+    if(isAnonOpen(g.id)){
+      dead.forEach(m=>$(`#log [data-mid="${m.id}"]`)?.classList.add('fading'));
+      setTimeout(()=>{ g.msgs=g.msgs.filter(m=>!dead.includes(m)); if(isAnonOpen(g.id)) renderAnonLog(g); },300);
+    }else g.msgs=g.msgs.filter(m=>!dead.includes(m));
+  });
+},1000);
+
+/* Soạn tin – ST-11, FRS-08; nhóm ẩn danh: 2.000 ký tự, bộ đếm từ 1.800 (ST-AD-06) */
+function updateComposer(){
+  const ta=$('#ta'); if(!ta) return;
+  const anon=S.r.name==='anon', max=anon?2000:5000, from=anon?1800:4500;
+  const v=ta.value, n=cp(v), over=n>max;
+  S.drafts[anon?'a:'+S.r.id:S.r.id]=v;
+  const cnt=$('#ta-count');
+  cnt.textContent=n>=from?`${num(n)}/${num(max)}`:'';
+  cnt.className='ta-count'+(over?' over':'');
+  const e=$('#ta-err'), rate=e&&e.dataset.rate==='1';
+  if(over||!rate){ if(e) delete e.dataset.rate; setErr(ta,over?M[anon?'E-AD04-02':'E-CH02-01']:''); }
+  $('#send-btn').disabled=!v.trim()||over;
+  ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight+2,164)+'px';   // tối đa 6 dòng rồi cuộn
+}
+function sendMessage(c,text){
+  const m={id:'m'+(seq++),convId:c.id,senderId:S.me,kind:'text',text,at:Date.now(),status:'pending'};
+  c.messages.push(m); c.visible++;
+  renderList(); renderLog(c,{bottom:true});
+  deliver(m);
+}
+function deliver(m){
+  const att=m.att=(m.att||0)+1;
+  m.status='pending'; refreshConv(m.convId);
+  if(!S.online){   // không nhận được xác nhận trong 10 giây (OQ-44) → ST-09
+    setTimeout(()=>{ if(m.att===att&&m.status==='pending'){m.status='failed';refreshConv(m.convId)} },10000);
+    return;
+  }
+  const fail=S.failNext; if(fail){S.failNext=false;syncRail()}
+  setTimeout(()=>{
+    if(m.att!==att||!S.convs[m.convId].messages.includes(m)) return;
+    if(fail){ m.status='failed'; }
+    else{
+      m.status='sent'; m.at=Date.now();
+      const c=S.convs[m.convId];
+      c.members.forEach(x=>{ if(x.userId!==m.senderId) inc(x.userId,c.id) });
+      if(c.type==='direct'&&S.autoReply){
+        const o=other(c).id;
+        setTimeout(()=>incoming(c.id,o,pick(['Ok, mình nhận được rồi.','Để mình xem rồi trả lời nhé.','Cảm ơn nhé!','Được, chiều nay mình gửi.','Rõ rồi.','Mình đang họp, lát nữa mình gọi lại nhé.'])),1800);
+      }
+    }
+    refreshConv(m.convId);
+  },fail?900:600+Math.random()*400);
+}
+function incoming(cid,uid,text){
+  const c=S.convs[cid]; if(!c||!isMember(c,uid)) return;
+  const m={id:'m'+(seq++),convId:cid,senderId:uid,kind:'text',text,at:Date.now(),status:'sent'};
+  c.messages.push(m); if(isOpen(cid)) c.visible++;
+  c.members.forEach(x=>{ if(x.userId===uid) return; if(x.userId===S.me&&isOpen(cid)&&!document.hidden) return; inc(x.userId,cid); });
+  refreshConv(cid);
+}
+function systemMsg(c,actorId,text){    // tin hệ thống không tính vào số chưa đọc (FRS-14)
+  const m={id:'m'+(seq++),convId:c.id,senderId:actorId,kind:'system',text,at:Date.now(),status:'sent'};
+  c.messages.push(m); if(isOpen(c.id)) c.visible++;
+}
+
+/* ---------- SC-07 Thông tin nhóm ---------- */
+function renderInfo(){
+  const el=$('#info'), body=$('#body'); if(!el) return;
+  if(S.r.name==='anon') return renderAnonInfo(el,body);
+  const r=S.r, c=r.name==='conv'&&S.convs[r.id];
+  const show=S.infoOpen&&c&&c.type==='group'&&isMember(c)&&S.convState[r.id]==='ready';
+  body.classList.toggle('info-open',!!show);
+  if(!show){ el.hidden=true; el.innerHTML=''; return; }
+  el.hidden=false;
+  const owner=c.ownerId===S.me;
+  const act=document.activeElement, focusSel=act&&el.contains(act)&&act.id?'#'+act.id:null;
+  const draft=owner&&$('#rn')?{v:$('#rn').value,err:$('#rn').getAttribute('aria-invalid')?V.groupName($('#rn').value):''}:null;
+  const ms=[...c.members].sort((a,b)=>(b.userId===c.ownerId)-(a.userId===c.ownerId)||a.joinedAt-b.joinedAt||a.userId-b.userId);
+  const idBlock=owner?`<form class="rename" data-form="rename" novalidate>
+      <div class="field"><label for="rn">Tên nhóm</label>
+        <div class="rename-row"><input class="input" id="rn" value="${esc(c.name)}" aria-describedby="rn-err" autocomplete="off"><button class="btn btn-secondary" type="submit" id="btn-rename">Lưu</button></div>
+        <p class="err" id="rn-err"></p></div></form><p class="sub">${c.members.length} thành viên</p>`
+    :`<p class="nm">${esc(c.name)}</p><p class="sub">${c.members.length} thành viên</p>`;
+  el.innerHTML=`<div class="info-h"><button class="icon-btn back" data-act="close-info" aria-label="Quay lại hội thoại">${ICON.back}</button><h2 id="info-t" tabindex="-1">Thông tin nhóm</h2>
+    <button class="icon-btn x-close" data-act="close-info" aria-label="Đóng thông tin nhóm">${ICON.x}</button></div>
+  <div class="info-b">
+    <div class="info-id">${avatar(c.id,c.name,64)}${idBlock}</div>
+    <div class="sec-h"><h3 id="mem-h">Thành viên (${c.members.length})</h3>${owner?`<button class="btn btn-secondary btn-sm" data-act="add-member" id="btn-add">Thêm thành viên</button>`:''}</div>
+    <ul aria-labelledby="mem-h">${ms.map(x=>{const u=U(x.userId),self=u.id===S.me;return `<li class="mem">${avatar(u.id,u.name,40)}
+      <span class="mem-nm"><b>${esc(u.name)}${self?' (Bạn)':''}</b><span class="mem-sub">${u.id===c.ownerId?'<span class="tag">Trưởng nhóm</span>':''}${esc(u.username)}</span></span>
+      ${owner&&!self?`<button class="btn btn-danger btn-sm" data-act="remove-member" data-uid="${u.id}" id="rm-${u.id}" aria-label="Xóa ${esc(u.name)} khỏi nhóm">Xóa</button>`:''}</li>`}).join('')}</ul>
+  </div>
+  ${owner?'':`<div class="info-f"><button class="btn btn-danger btn-block" data-act="leave" id="btn-leave">Rời nhóm</button></div>`}`;
+  if(draft){ $('#rn').value=draft.v; if(draft.err) setErr($('#rn'),draft.err); }
+  if(focusSel) $(focusSel)?.focus();
+}
+
+/* ---------- SC-14 Thông tin nhóm ẩn danh ----------
+   Chỉ có biệt danh, xếp theo tên quả (R-AD-14a); dòng của mình có "(Bạn)"; KHÔNG có nhãn "Trưởng nhóm" (R-AD-13).
+   Trưởng nhóm nhận biết vai trò qua các nút chỉ trưởng nhóm thấy. */
+function renderAnonInfo(el,body){
+  const g=AG(S.r.id);
+  const show=S.infoOpen&&g&&aMember(g)&&S.anonState[g.id]==='ready';
+  body.classList.toggle('info-open',!!show);
+  if(!show){ el.hidden=true; el.innerHTML=''; return; }
+  el.hidden=false;
+  const act=document.activeElement, focusSel=act&&el.contains(act)&&act.id?'#'+act.id:null;
+  const own=isOwner(g), mine=myAlias(g), others=g.members.length>1;
+  const codes=g.members.map(m=>m.alias).sort(byFruit);
+  const waiting=pendingOf(g).filter(i=>i.status==='pending_owner').length;
+  el.innerHTML=`<div class="info-h"><button class="icon-btn back" data-act="close-info" aria-label="Quay lại nhóm">${ICON.back}</button><h2 id="info-t" tabindex="-1">Thông tin nhóm</h2>
+    <button class="icon-btn x-close" data-act="close-info" aria-label="Đóng thông tin nhóm">${ICON.x}</button></div>
+  <div class="info-b">
+    <div class="info-id"><span class="mask m64" aria-hidden="true">🎭</span><p class="nm">${esc(g.name)}</p><p class="sub">Nhóm ẩn danh</p></div>
+    <div class="sec-h"><h3 id="mem-h">Thành viên (${g.members.length}/50)</h3></div>
+    <ul aria-labelledby="mem-h">${codes.map(c=>`<li class="mem">${aliasAv(c,40)}<span class="mem-nm"><b>${esc(alias(c).name)}${c===mine?' (Bạn)':''}</b></span></li>`).join('')}</ul>
+    <div class="act-list">
+      <button class="btn btn-secondary" data-act="anon-invite" id="b-inv">Mời thành viên</button>
+      ${own?`<button class="btn btn-secondary" data-act="anon-pending" id="b-pend">Yêu cầu chờ duyệt${waiting?`<span class="badge" aria-label="${waiting} yêu cầu chờ bạn duyệt">${waiting}</span>`:''}</button>`:''}
+      ${own&&others?`<button class="btn btn-secondary" data-act="anon-remove" id="b-rm">Xóa thành viên</button>`:''}
+      ${own?`<button class="btn btn-secondary" data-act="anon-clear" id="b-clr">Xóa toàn bộ hội thoại</button>`:''}
+      ${own&&others?`<button class="btn btn-secondary" data-act="anon-transfer" id="b-tr">Chuyển quyền trưởng nhóm</button>`:''}
+      ${own?`<button class="btn btn-danger" data-act="anon-dissolve" id="b-dis">Giải tán nhóm</button>`:''}
+    </div>
+  </div>
+  <div class="info-f"><button class="btn btn-danger btn-block" data-act="anon-leave" id="b-leave">Rời nhóm</button></div>`;
+  if(focusSel) $(focusSel)?.focus();
+}
+
+/* ---------- Hộp thoại ---------- */
+let dlg=null;
+function openDialog(html,{onOpen,focus}={}){
+  if(dlg) closeDialog(false);
+  const ov=document.createElement('div'); ov.className='overlay'; ov.innerHTML=html;
+  $('#app').appendChild(ov);
+  dlg={ov,ret:document.activeElement};
+  $('#view').inert=true;
+  ov.addEventListener('mousedown',e=>{ if(e.target===ov) closeDialog(); });
+  onOpen&&onOpen(ov);
+  (focus?$(focus,ov):$('input,button:not([data-act=dlg-close])',ov)||$('.dlg-f button',ov))?.focus();
+}
+function closeDialog(restore=true,retSel){
+  if(!dlg) return;
+  dlg.ov.remove(); const ret=dlg.ret; dlg=null;
+  $('#view').inert=false;
+  if(!restore) return;
+  const t=retSel?$(retSel):ret;
+  if(t&&document.contains(t)) t.focus();
+}
+function trapTab(e){
+  const f=$$('button:not([disabled]),input:not([disabled]),textarea,[tabindex="0"]',dlg.ov).filter(x=>x.offsetParent!==null);
+  if(!f.length) return;
+  const i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}
+  else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}
+}
+const skRes=()=>`<div aria-busy="true">`+[0,1,2].map(()=>`<div class="res" aria-hidden="true"><span class="sk" style="width:40px;height:40px;border-radius:50%"></span><span class="sk-lines" style="flex:1"><span class="sk" style="height:14px;width:55%"></span><span class="sk" style="height:12px;width:35%"></span></span></div>`).join('')+`</div>`;
+/* Ô tìm dùng lại trong SC-06, SC-07 (FRS-06): ≥ 2 ký tự, I-TK06-2 / I-TK06 */
+function wireSearch(ov,inputSel,resSel,draw){
+  const q=$(inputSel,ov), res=$(resSel,ov);
+  const hint=t=>`<p class="hint">${t}</p>`;
+  const run=debounce(()=>{ const v=q.value.trim(); if(cp(v)<2) return; draw(v); },300);
+  const upd=()=>{ const v=q.value.trim(); if(!v) res.innerHTML=''; else if(cp(v)<2) res.innerHTML=hint(M['I-TK06-2']); else{ res.innerHTML=skRes(); run(); } };
+  q.addEventListener('input',upd);
+  return {redraw:()=>{ const v=q.value.trim(); if(cp(v)>=2) draw(v); else upd(); }, hint};
+}
+function startChat(uid){
+  let c=Object.values(S.convs).find(x=>x.type==='direct'&&isMember(x)&&isMember(x,uid));   // mỗi cặp chỉ 1 hội thoại (FRS-07)
+  if(!c){
+    const t=Date.now(), id=String(seq++);
+    c=S.convs[id]={id,type:'direct',createdBy:S.me,members:[{userId:S.me,joinedAt:t},{userId:uid,joinedAt:t}],messages:[],visible:50};
+    S.convState[id]='ready';
+  }
+  clearSearch();
+  go('/hoi-thoai/'+c.id);
+}
+
+/* SC-06 Tạo nhóm */
+let G=null;
+function openNewGroup(){
+  G={sel:[]};
+  openDialog(`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="g-t" data-form="group" novalidate>
+    <div class="dlg-h"><h2 id="g-t">Tạo nhóm</h2><button type="button" class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b">
+      ${field({id:'g-name',label:'Tên nhóm',placeholder:'vd: Phòng Kế hoạch'})}
+      <div class="field" style="margin-bottom:0"><label for="g-q">Thêm thành viên</label>
+        <div class="search-wrap">${ICON.search}<input class="input" id="g-q" type="search" placeholder="Tìm đồng nghiệp…" autocomplete="off" aria-controls="g-res" aria-describedby="g-count g-sel-err"></div></div>
+      <div class="chips" id="g-chips" aria-label="Người đã chọn"></div>
+      <p class="count" id="g-count" aria-live="polite"></p>
+      <p class="err" id="g-sel-err" role="alert"></p>
+      <div class="results" id="g-res" aria-live="polite"></div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn btn-secondary" data-act="dlg-close">Hủy</button><button class="btn btn-primary" type="submit" id="g-ok">Tạo nhóm</button></div></form>`,{
+    focus:'#g-name',
+    onOpen:ov=>{
+      G.search=wireSearch(ov,'#g-q','#g-res',drawGroupRes);
+      $('#g-name',ov).addEventListener('blur',e=>{ if(e.target.value) setErr(e.target,V.groupName(e.target.value)) });
+      drawChips();
+    }
+  });
+}
+function drawGroupRes(v){
+  const list=searchUsers(v,G.sel);     // người đã chọn không hiện lại trong kết quả
+  $('#g-res').innerHTML=list.length?`<ul>`+list.map(u=>`<li><button type="button" class="res" data-act="g-pick" data-uid="${u.id}">${avatar(u.id,u.name,40)}<span class="res-nm"><b>${esc(u.name)}</b><span>${esc(u.username)}</span></span></button></li>`).join('')+`</ul>`:G.search.hint(M['I-TK06']);
+}
+function drawChips(){
+  $('#g-chips').innerHTML=G.sel.map(id=>{const u=U(id);return `<span class="chip">${esc(u.name)}<button type="button" data-act="chip-x" data-uid="${id}" aria-label="Bỏ chọn ${esc(u.name)}">${ICON.xs}</button></span>`}).join('');
+  $('#g-count').textContent=`Đã chọn: ${G.sel.length} người`;
+  if(G.sel.length>=2) $('#g-sel-err').innerHTML='';
+}
+
+/* SC-07 – thêm thành viên: bấm vào tên trong kết quả là thêm ngay; dòng có chữ "Thêm" (FRS-13 bản 0.3) */
+function openAddMember(c){
+  openDialog(`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="a-t">
+    <div class="dlg-h"><h2 id="a-t">Thêm thành viên</h2><button class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b">
+      <div class="field" style="margin:0"><label for="a-q" class="sr-only">Tìm đồng nghiệp để thêm</label>
+        <div class="search-wrap">${ICON.search}<input class="input" id="a-q" type="search" placeholder="Tìm đồng nghiệp…" autocomplete="off" aria-controls="a-res"></div></div>
+      <div class="results" id="a-res" aria-live="polite"></div>
+    </div>
+    <div class="dlg-f"><button class="btn btn-secondary" data-act="dlg-close">Đóng</button></div></div>`,{
+    focus:'#a-q',
+    onOpen:ov=>{ const s=wireSearch(ov,'#a-q','#a-res',v=>{
+      const list=searchUsers(v);
+      $('#a-res',ov).innerHTML=list.length?`<ul>`+list.map(u=>{const inG=isMember(c,u.id);return `<li><button class="res" ${inG?'aria-disabled="true"':`data-act="add-pick" data-uid="${u.id}" aria-label="Thêm ${esc(u.name)} (${esc(u.username)}) vào nhóm"`}>${avatar(u.id,u.name,40)}<span class="res-nm"><b>${esc(u.name)}</b><span>${inG?'Đã là thành viên':esc(u.username)}</span></span>${inG?'':'<span class="res-act" aria-hidden="true">Thêm</span>'}</button></li>`}).join('')+`</ul>`:s.hint(M['I-TK06']);
+    }); }
+  });
+}
+
+/* ST-15 Hộp xác nhận: con trỏ đặt sẵn ở "Hủy" (A-03) */
+let onConfirm=null;
+function confirmDlg({title:t,body,ok,fn}){
+  onConfirm=fn;
+  openDialog(`<div class="dlg dlg-sm" role="alertdialog" aria-modal="true" aria-labelledby="c-t" aria-describedby="c-b">
+    <div class="dlg-h"><h2 id="c-t">${esc(t)}</h2></div>
+    <div class="dlg-b"><p id="c-b">${esc(body)}</p></div>
+    <div class="dlg-f"><button class="btn btn-secondary" data-act="dlg-close" id="c-cancel">Hủy</button><button class="btn btn-danger" data-act="confirm-ok">${esc(ok)}</button></div></div>`,{focus:'#c-cancel'});
+}
+
+/* ---------- Hộp thoại của AD ---------- */
+const dErr=t=>{ const b=$('#d-err'); if(b) b.innerHTML=t?`<div class="note note-err" role="alert">${ICON.warn}<span>${esc(t)}</span></div>`:''; };
+
+/* SC-11 Tạo nhóm ẩn danh: chỉ đặt tên; người tạo là trưởng nhóm và thành viên duy nhất; không có tin hệ thống (R-AD-27) */
+function openAnonCreate(){
+  openDialog(`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="ac-t" data-form="anon-create" novalidate>
+    <div class="dlg-h"><h2 id="ac-t">Tạo nhóm ẩn danh</h2><button type="button" class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b">
+      ${field({id:'ac-name',label:'Tên nhóm',placeholder:'vd: Hội trà chiều',hint:`Thành viên sẽ mang biệt danh là tên một loại quả. Tin nhắn tự xóa sau ${ttlLabel(S.anonTtl)}.`})}
+    </div>
+    <div class="dlg-f"><button type="button" class="btn btn-secondary" data-act="dlg-close">Hủy</button><button class="btn btn-primary" type="submit" id="ac-ok">Tạo nhóm</button></div></form>`,{focus:'#ac-name'});
+}
+/* Hộp thông báo I-AD03-01 sau khi tạo nhóm hoặc đồng ý lời mời (R-AD-12a) */
+function openJoined(g){
+  const a=myAlias(g);
+  openDialog(`<div class="dlg dlg-sm" role="dialog" aria-modal="true" aria-labelledby="j-t" aria-describedby="j-b">
+    <div class="dlg-h"><h2 id="j-t">Biệt danh của bạn</h2></div>
+    <div class="dlg-b joined">${aliasAv(a,64)}<p id="j-b">${esc(M['I-AD03-01'](g.name,aLabel(a)))}</p></div>
+    <div class="dlg-f"><button class="btn btn-primary" data-act="joined-go" data-id="${g.id}" id="j-go">Vào nhóm</button></div></div>`,{focus:'#j-go'});
+}
+/* SC-12 Lời mời của tôi: chỉ tên nhóm + I-AD02-03, KHÔNG có tên hay biệt danh người mời (R-AD-07) */
+function openAnonInvites(){
+  openDialog(`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="iv-t">
+    <div class="dlg-h"><h2 id="iv-t">Lời mời</h2><button class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b"><div id="d-err"></div><div id="iv-list"></div></div>
+    <div class="dlg-f"><button class="btn btn-secondary" data-act="dlg-close">Đóng</button></div></div>`,{onOpen:drawInvites});
+}
+function drawInvites(){
+  const box=$('#iv-list'); if(!box) return;
+  const list=invitesForMe();
+  box.innerHTML=list.length?`<ul aria-label="Lời mời đang chờ">${list.map(i=>`<li class="inv"><span class="mask" aria-hidden="true">🎭</span>
+      <span class="mem-nm"><b>${esc(AG(i.gid).name)}</b><span class="mem-sub">${M['I-AD02-03']}</span></span>
+      <span class="inv-acts"><button class="btn btn-secondary btn-sm" data-act="inv-decline" data-iid="${i.id}">Từ chối</button><button class="btn btn-primary btn-sm" data-act="inv-accept" data-iid="${i.id}" aria-label="Đồng ý tham gia ${esc(AG(i.gid).name)}">Đồng ý</button></span></li>`).join('')}</ul>`
+    :`<p class="hint">${M['I-AD02-04']}</p>`;                // ST-AD-02
+}
+/* SC-15 Mời thành viên: dùng lại ô tìm của SC-05; KHÔNG đánh dấu "Đã là thành viên" để không lộ ai trong nhóm */
+function openAnonInvite(g){
+  openDialog(`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mi-t">
+    <div class="dlg-h"><h2 id="mi-t">Mời thành viên</h2><button class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b">
+      <div id="d-err"></div>
+      <div class="field" style="margin:0"><label for="mi-q" class="sr-only">Tìm đồng nghiệp để mời</label>
+        <div class="search-wrap">${ICON.search}<input class="input" id="mi-q" type="search" placeholder="Tìm đồng nghiệp…" autocomplete="off" aria-controls="mi-res"></div></div>
+      <div class="results" id="mi-res" aria-live="polite"></div>
+    </div>
+    <div class="dlg-f"><button class="btn btn-secondary" data-act="dlg-close">Đóng</button></div></div>`,{
+    focus:'#mi-q',
+    onOpen:ov=>{ const s=wireSearch(ov,'#mi-q','#mi-res',v=>{
+      const list=searchUsers(v);
+      $('#mi-res',ov).innerHTML=list.length?`<ul>`+list.map(u=>`<li><button class="res" data-act="anon-invite-pick" data-uid="${u.id}" aria-label="Mời ${esc(u.name)} (${esc(u.username)})">${avatar(u.id,u.name,40)}<span class="res-nm"><b>${esc(u.name)}</b><span>${esc(u.username)}</span></span><span class="res-act" aria-hidden="true">Mời</span></button></li>`).join('')+`</ul>`:s.hint(M['I-TK06']);
+    }); }
+  });
+}
+/* SC-16 Yêu cầu chờ duyệt – ngoại lệ DUY NHẤT có tên thật (X-AD-03). Không hiện ai đề xuất (R-AD-08). */
+function openAnonPending(g){
+  openDialog(`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pd-t">
+    <div class="dlg-h"><h2 id="pd-t">Yêu cầu chờ duyệt</h2><button class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b"><div id="d-err"></div><div id="pd-list"></div></div>
+    <div class="dlg-f"><button class="btn btn-secondary" data-act="dlg-close">Đóng</button></div></div>`,{onOpen:()=>drawPending(g)});
+}
+function drawPending(g){
+  const box=$('#pd-list'); if(!box) return;
+  const list=pendingOf(g).sort((a,b)=>(a.status==='pending_owner'?0:1)-(b.status==='pending_owner'?0:1)||a.at-b.at);
+  const days=i=>Math.max(1,Math.ceil((i.exp-Date.now())/DAY));
+  box.innerHTML=list.length?`<ul aria-label="Lời mời đang chờ">${list.map(i=>{const u=U(i.uid),own=i.status==='pending_owner';return `<li class="inv">${avatar(u.id,u.name,40)}
+      <span class="mem-nm"><b>${esc(u.name)}</b><span class="mem-sub">${own?'Chờ bạn duyệt':'Chờ người được mời đồng ý'} · Hết hạn sau ${days(i)} ngày</span></span>
+      <span class="inv-acts">${own?`<button class="btn btn-secondary btn-sm" data-act="pd-reject" data-iid="${i.id}" aria-label="Từ chối đề xuất mời ${esc(u.name)}">Từ chối</button><button class="btn btn-primary btn-sm" data-act="pd-approve" data-iid="${i.id}" aria-label="Duyệt lời mời ${esc(u.name)}">Duyệt</button>`
+        :`<button class="btn btn-secondary btn-sm" data-act="pd-cancel" data-iid="${i.id}" aria-label="Hủy lời mời ${esc(u.name)}">Hủy lời mời</button>`}</span></li>`}).join('')}</ul>`
+    :`<p class="hint">${M['I-AD02-05']}</p>`;
+}
+/* Hộp chọn biệt danh – "Xóa thành viên" (C-AD-03) và "Chuyển quyền trưởng nhóm" (C-AD-06, không rời nhóm) */
+let PK=null;
+function openAliasPick(g,mode){
+  PK={gid:g.id,mode};
+  const t=mode==='remove'?'Xóa thành viên':'Chuyển quyền trưởng nhóm', ok=mode==='remove'?'Xóa':'Chuyển quyền';
+  openDialog(`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="pk-t" data-form="alias-pick" novalidate>
+    <div class="dlg-h"><h2 id="pk-t">${t}</h2><button type="button" class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b"><div id="d-err"></div><fieldset style="border:0;margin:0;padding:0"><legend class="sr-only">Chọn biệt danh</legend><div class="apick" id="pk-list"></div></fieldset></div>
+    <div class="dlg-f"><button type="button" class="btn btn-secondary" data-act="dlg-close">Hủy</button><button class="btn ${mode==='remove'?'btn-danger':'btn-primary'}" type="submit" id="pk-ok">${ok}</button></div></form>`,{onOpen:()=>drawPick(g),focus:'#pk-list input'});
+}
+function drawPick(g,box=$('#pk-list'),name='pk'){
+  const codes=g.members.filter(m=>m.userId!==S.me).map(m=>m.alias).sort(byFruit);   // không có dòng của chính mình
+  box.innerHTML=codes.map((c,i)=>`<label><input type="radio" name="${name}" value="${c}"${i===0?' checked':''}>${aliasAv(c,32)}<span>${esc(alias(c).name)}</span></label>`).join('');
+}
+/* SC-17 Rời nhóm của trưởng nhóm: bắt buộc chuyển quyền hoặc giải tán (R-AD-29); chỉ còn mình → chỉ giải tán (R-AD-30) */
+function openOwnerLeave(g){
+  PK={gid:g.id,mode:'leave'};
+  const others=g.members.length>1;
+  openDialog(`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="ol-t" aria-describedby="ol-b" data-form="owner-leave" novalidate>
+    <div class="dlg-h"><h2 id="ol-t">Rời nhóm</h2><button type="button" class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b"><p id="ol-b" style="margin-bottom:var(--space-2)">${M['C-AD-05']}</p><div id="d-err"></div>
+      <fieldset style="border:0;margin:0;padding:0"><legend class="sr-only">Chọn cách rời nhóm</legend>
+      ${others?`<div class="opt"><input type="radio" name="ol" id="ol-tr" value="transfer" checked><div style="flex:1;min-width:0"><label for="ol-tr"><b>Chuyển quyền rồi rời nhóm</b></label>
+        <span class="hint" id="ol-tr-h">Chọn biệt danh nhận quyền trưởng nhóm:</span><div class="apick" id="ol-list" role="radiogroup" aria-labelledby="ol-tr-h"></div></div></div>`:''}
+      <div class="opt"><input type="radio" name="ol" id="ol-dis" value="dissolve"${others?'':' checked'}><div><label for="ol-dis"><b>Giải tán nhóm</b></label><span class="hint">Mọi tin và thành viên sẽ bị xóa. Không thể khôi phục.</span></div></div>
+      </fieldset></div>
+    <div class="dlg-f"><button type="button" class="btn btn-secondary" data-act="dlg-close">Hủy</button><button class="btn btn-danger" type="submit" id="ol-ok">${others?'Chuyển quyền và rời nhóm':'Giải tán nhóm'}</button></div></form>`,{
+    focus:'input[name=ol]:checked',
+    onOpen:ov=>{
+      if(others) drawPick(g,$('#ol-list',ov),'olpk');
+      $$('input[name=ol]',ov).forEach(r=>r.addEventListener('change',()=>{
+        const tr=$('input[name=ol]:checked',ov).value==='transfer';
+        $('#ol-ok',ov).textContent=tr?'Chuyển quyền và rời nhóm':'Giải tán nhóm';
+        $$('input[name=olpk]',ov).forEach(x=>x.disabled=!tr);
+      }));
+    }
+  });
+}
+
+/* Thao tác nhóm ẩn danh (dữ liệu giả – máy chủ thật kiểm tra lại quyền, GR-AD-02) */
+function anonJoin(g,uid){
+  const code=newAlias(g); g.members.push({userId:uid,alias:code});
+  anonSys(g,M['S-AD-01'](aLabel(code)));
+}
+function anonRemoveMember(g,uid,text){
+  const code=g.members.find(m=>m.userId===uid)?.alias;
+  g.members=g.members.filter(m=>m.userId!==uid);
+  anonSys(g,text(aLabel(code)));
+}
+function anonLeaveTo(g){ S.infoOpen=false; closeDialog(false); go('/'); setTimeout(()=>$('#btn-anon-new')?.focus(),0); }
+function anonDissolve(g){
+  delete S.anon[g.id]; S.anonNew.delete(g.id);
+  S.anonInv=S.anonInv.filter(i=>i.gid!==g.id);      // lời mời đang chờ biến khỏi danh sách người được mời (R-AD-29b)
+}
+
+/* SC-08 Hồ sơ cá nhân */
+function openProfile(){
+  const u=me();
+  openDialog(`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="pf-t" data-form="profile" novalidate>
+    <div class="dlg-h"><h2 id="pf-t">Hồ sơ cá nhân</h2><button type="button" class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b">
+      <div class="pf-id"><span id="pf-av">${avatar(u.id,u.name,64)}</span><p class="nm" id="pf-nm">${esc(u.name)}</p></div>
+      ${field({id:'p-user',label:'Tên đăng nhập',value:u.username,readonly:true,hint:'Không thể thay đổi tên đăng nhập.'})}
+      ${field({id:'p-name',label:'Tên hiển thị',value:u.name,auto:'name'})}
+    </div>
+    <div class="dlg-f"><button type="button" class="btn btn-secondary" data-act="dlg-close">Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div></form>`,{focus:'#p-name'});
+}
+/* SC-09 Đổi mật khẩu: không có ô "nhập lại mật khẩu" (UI-06) */
+function openPassword(){
+  openDialog(`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="pw-t" data-form="password" novalidate>
+    <div class="dlg-h"><h2 id="pw-t">Đổi mật khẩu</h2><button type="button" class="icon-btn" data-act="dlg-close" aria-label="Đóng">${ICON.x}</button></div>
+    <div class="dlg-b">
+      ${field({id:'p-cur',label:'Mật khẩu cũ',pw:true,auto:'current-password'})}
+      ${field({id:'p-new',label:'Mật khẩu mới',pw:true,auto:'new-password',placeholder:'Ít nhất 8 ký tự, có chữ và số'})}
+    </div>
+    <div class="dlg-f"><button type="button" class="btn btn-secondary" data-act="dlg-close">Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div></form>`,{focus:'#p-cur'});
+}
+
+/* Menu tài khoản */
+function openMenu(){
+  const m=$('#me-menu'),b=$('#me-btn'); if(!m) return;
+  m.hidden=false; b.setAttribute('aria-expanded','true'); $('button',m).focus();
+}
+function closeMenu(focusBtn){
+  const m=$('#me-menu'); if(!m||m.hidden) return;
+  m.hidden=true; $('#me-btn').setAttribute('aria-expanded','false'); if(focusBtn) $('#me-btn').focus();
+}
+
+/* Hộp thông báo nhỏ: chỉ thông báo thành công, tự ẩn sau 3 giây */
+function toast(t){
+  const w=$('#toasts'); const el=document.createElement('div'); el.className='toast'; el.textContent=t; w.appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+/* ------------------------------------------------------------------
+   Phiên đăng nhập
+------------------------------------------------------------------ */
+function loginAs(uid,to){
+  S.me=uid; S.flash=null; S.list='loading'; S.convState={}; S.anonState={}; S.infoOpen=false; S.mainKey=null; S.q=''; S.searchState='idle'; S.notice=null;
+  const fail=S.loadErrNext; if(fail){S.loadErrNext=false;syncRail()}
+  setTimeout(()=>{ if(S.me!==uid) return; S.list=fail?'error':'ready'; renderList(); },650);
+  $('#view').innerHTML='';
+  go(to||'/');
+}
+function logout(opts={}){
+  closeDialog(false);
+  S.me=null; S.infoOpen=false; S.mainKey=null; S.drafts={}; S.notice=null;   // UI-07: không giữ nội dung gõ dở
+  S.authErr=opts.err||null;
+  $('#view').innerHTML='';
+  if(!opts.silent) go('/dang-nhap');
+}
+
+/* ------------------------------------------------------------------
+   Hành động trong giao diện (ủy quyền sự kiện)
+------------------------------------------------------------------ */
+const ACT={
+  'skip'(){ const t=$('#ta')||$('#main'); t?.focus(); },
+  'open-conv'(t){ go('/hoi-thoai/'+t.dataset.id); },
+  'focus-search'(){ $('#search')?.focus(); },
+  'new-group'(){ openNewGroup(); },
+  'menu'(){ $('#me-menu').hidden?openMenu():closeMenu(true); },
+  'go-profile'(){ closeMenu(); openProfile(); },
+  'go-password'(){ closeMenu(); openPassword(); },
+  'logout'(){ closeMenu(); logout(); },
+  'back-list'(){ S.infoOpen=false; go('/'); setTimeout(()=>$('#list-body .conv')?.focus(),0); },
+  'toggle-info'(){
+    S.infoOpen=!S.infoOpen; renderInfo(); setView();
+    $('#btn-info')?.setAttribute('aria-expanded',S.infoOpen);
+    if(S.infoOpen) $('#info-t')?.focus();
+  },
+  'close-info'(){ S.infoOpen=false; renderInfo(); setView(); $('#btn-info')?.setAttribute('aria-expanded','false'); $('#btn-info')?.focus(); },
+  'retry-list'(){ S.list='loading'; renderList(); const fail=S.loadErrNext; if(fail){S.loadErrNext=false;syncRail()} setTimeout(()=>{S.list=fail?'error':'ready';renderList()},650); },
+  'retry-conv'(){ startLoadConv(S.r.id); render(); },
+  'retry-older'(){ S.olderErr=false; loadOlder(S.convs[S.r.id]); },
+  'resend'(t){ const c=S.convs[S.r.id], m=c.messages.find(x=>x.id===t.dataset.mid); if(m) deliver(m); },   // gửi lại đúng tin đó (FRS-17)
+  'pw-toggle'(t){ const i=$('#'+t.dataset.for), show=i.type==='password'; i.type=show?'text':'password'; t.textContent=show?'Ẩn':'Hiện'; t.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu'); },
+  'dlg-close'(){ closeDialog(); },
+  'start-chat'(t){ startChat(+t.dataset.uid); },
+  'g-pick'(t){ const id=+t.dataset.uid; if(!G.sel.includes(id)) G.sel.push(id); drawChips(); G.search.redraw(); $('#g-q').focus(); },
+  'chip-x'(t){ const id=+t.dataset.uid; G.sel=G.sel.filter(x=>x!==id); drawChips(); G.search.redraw(); $('#g-q').focus(); },
+  'add-member'(){ openAddMember(S.convs[S.r.id]); },
+  'add-pick'(t){
+    const c=S.convs[S.r.id], u=U(+t.dataset.uid);
+    c.members.push({userId:u.id,joinedAt:Date.now()});
+    if(S.unread[u.id]) S.unread[u.id][c.id]=0;   // người mới bắt đầu với mốc = tin cuối (FRS-15, OQ-68)
+    systemMsg(c,S.me,`${me().name} đã thêm ${u.name} vào nhóm`);
+    closeDialog(false); refreshConv(c.id); $('#btn-add')?.focus();
+  },
+  'remove-member'(t){
+    const c=S.convs[S.r.id], u=U(+t.dataset.uid);
+    confirmDlg({title:'Xóa thành viên',body:`Xóa ${u.name} khỏi nhóm?`,ok:'Xóa',fn:()=>{
+      c.members=c.members.filter(x=>x.userId!==u.id);
+      if(S.unread[u.id]) delete S.unread[u.id][c.id];
+      systemMsg(c,S.me,`${me().name} đã xóa ${u.name} khỏi nhóm`);
+      closeDialog(false); refreshConv(c.id); $('#btn-add')?.focus();
+    }});
+  },
+  'leave'(){   // chỉ thành viên thường thấy nút này (OQ-02)
+    const c=S.convs[S.r.id];
+    confirmDlg({title:'Rời nhóm',body:`Bạn chắc chắn muốn rời nhóm ${c.name}?`,ok:'Rời nhóm',fn:()=>{
+      const myName=me().name;
+      c.members=c.members.filter(x=>x.userId!==S.me);
+      systemMsg(c,S.me,`${myName} đã rời nhóm`);
+      if(S.unread[S.me]) delete S.unread[S.me][c.id];
+      closeDialog(false); S.infoOpen=false; go('/');
+      setTimeout(()=>$('#search')?.focus(),0);
+    }});
+  },
+  'confirm-ok'(){ onConfirm&&onConfirm(); onConfirm=null; },
+
+  /* ---------- AD – Nhóm chat ẩn danh ---------- */
+  'anon-toggle'(){ S.anonOpen=!S.anonOpen; renderAnon(); $('#anon-tg')?.focus(); },
+  'open-anon'(t){ go('/an-danh/'+t.dataset.id); },
+  'anon-new'(){ openAnonCreate(); },
+  'anon-invites'(){ openAnonInvites(); },
+  'joined-go'(t){ closeDialog(false); go('/an-danh/'+t.dataset.id); },
+  'retry-anon'(){ startLoadAnon(S.r.id); render(); },
+  'warn-more'(){ S.warnOpen=!S.warnOpen; const w=$('#anon-warn'); w.classList.toggle('open',S.warnOpen); const b=$('.more',w); b.textContent=S.warnOpen?'Thu gọn':'Xem thêm'; b.setAttribute('aria-expanded',S.warnOpen); },
+  'anon-resend'(t){ const g=AG(S.r.id), m=g?.msgs.find(x=>x.id===t.dataset.mid); if(m) anonDeliver(m); },
+  'anon-del'(t){                                       // C-AD-01 – chỉ trưởng nhóm (R-AD-24)
+    const g=AG(S.r.id);
+    confirmDlg({title:'Xóa tin',body:M['C-AD-01'],ok:'Xóa',fn:()=>{
+      g.msgs=g.msgs.filter(m=>m.id!==t.dataset.mid); closeDialog(false); refreshAnon(g.id); $('#ta')?.focus();
+    }});
+  },
+  'inv-decline'(t){ const i=S.anonInv.find(x=>x.id===t.dataset.iid); if(i) i.status='declined'; drawInvites(); renderAnon(); $('#iv-list button')?.focus(); },
+  'inv-accept'(t){
+    const i=S.anonInv.find(x=>x.id===t.dataset.iid), g=i&&AG(i.gid);
+    if(!i||i.status!=='pending_invitee'||!live(i)){     // ST-AD-10: đã hủy, hết hạn, nhóm đã giải tán → E-CH02-03, dòng biến mất
+      dErr(M['E-CH02-03']); drawInvites(); renderAnon(); return;
+    }
+    if(S.anonFullNext){ S.anonFullNext=false; syncRail(); dErr(M['E-AD02-03']); return; }   // ST-AD-11
+    i.status='accepted'; anonJoin(g,S.me);             // biệt danh chưa từng dùng; tin hệ thống S-AD-01 (R-AD-27)
+    renderAnon(); openJoined(g);
+  },
+  'anon-invite'(){ openAnonInvite(AG(S.r.id)); },
+  'anon-invite-pick'(t){
+    const g=AG(S.r.id), uid=+t.dataset.uid, now=Date.now();
+    const pend=S.anonInv.some(i=>i.gid===g.id&&i.uid===uid&&(i.status==='pending_owner'||i.status==='pending_invitee')&&live(i));
+    if(!isOwner(g)){                                   // thành viên thường: luôn cùng một câu I-AD02-02 (R-AD-06a)
+      if(!aMember(g,uid)&&!pend) S.anonInv.push({id:'ai'+(seq++),gid:g.id,uid,status:'pending_owner',at:now,exp:now+7*DAY});
+      closeDialog(false); toast(M['I-AD02-02']); $('#b-inv')?.focus(); return;
+    }
+    if(aMember(g,uid)) return dErr(M['E-AD02-01']);
+    if(pend) return dErr(M['E-AD02-02']);
+    if(S.anonFullNext){ S.anonFullNext=false; syncRail(); return dErr(M['E-AD02-03']); }
+    S.anonInv.push({id:'ai'+(seq++),gid:g.id,uid,status:'pending_invitee',at:now,exp:now+7*DAY});
+    closeDialog(false); toast(M['I-AD02-01']); renderInfo(); $('#b-inv')?.focus();
+  },
+  'anon-pending'(){ openAnonPending(AG(S.r.id)); },
+  'pd-approve'(t){
+    const g=AG(S.r.id), i=S.anonInv.find(x=>x.id===t.dataset.iid);
+    if(S.anonFullNext){ S.anonFullNext=false; syncRail(); return dErr(M['E-AD02-03']); }
+    i.status='pending_invitee'; i.exp=Date.now()+7*DAY;   // hạn đặt lại 7 ngày kể từ lúc duyệt (R-AD-10a)
+    drawPending(g); renderInfo(); $('#pd-list button')?.focus();
+  },
+  'pd-reject'(t){ const g=AG(S.r.id); S.anonInv.find(x=>x.id===t.dataset.iid).status='rejected'; drawPending(g); renderInfo(); $('#pd-list button')?.focus(); },
+  'pd-cancel'(t){ const g=AG(S.r.id); S.anonInv.find(x=>x.id===t.dataset.iid).status='cancelled'; drawPending(g); renderInfo(); $('#pd-list button')?.focus(); },
+  'anon-remove'(){ openAliasPick(AG(S.r.id),'remove'); },
+  'anon-transfer'(){ openAliasPick(AG(S.r.id),'transfer'); },
+  'anon-clear'(){                                      // C-AD-02 → chỉ còn S-AD-05 (R-AD-25)
+    const g=AG(S.r.id);
+    confirmDlg({title:'Xóa toàn bộ hội thoại',body:M['C-AD-02'],ok:'Xóa toàn bộ',fn:()=>{
+      g.msgs=[]; anonSys(g,M['S-AD-05']); closeDialog(false); refreshAnon(g.id); $('#b-clr')?.focus();
+    }});
+  },
+  'anon-dissolve'(){
+    const g=AG(S.r.id);
+    confirmDlg({title:'Giải tán nhóm',body:M['C-AD-07'](g.name),ok:'Giải tán nhóm',fn:()=>{ anonDissolve(g); anonLeaveTo(g); }});
+  },
+  'anon-leave'(){
+    const g=AG(S.r.id);
+    if(isOwner(g)) return openOwnerLeave(g);           // SC-17 (R-AD-29)
+    confirmDlg({title:'Rời nhóm',body:M['C-AD-04'](g.name),ok:'Rời nhóm',fn:()=>{   // C-AD-04
+      anonRemoveMember(g,S.me,M['S-AD-02']); anonLeaveTo(g);
+    }});
+  }
+};
+document.addEventListener('click',e=>{
+  const m=$('#me-menu'); if(m&&!m.hidden&&!e.target.closest('.menu-wrap')) closeMenu();
+  const t=e.target.closest('[data-act]'); if(!t||!$('#app').contains(t)) return;
+  if(t.getAttribute('aria-disabled')==='true') return;
+  const f=ACT[t.dataset.act]; if(f){ e.preventDefault(); f(t,e); }
+});
+
+/* Bàn phím (A-01) */
+document.addEventListener('keydown',e=>{
+  if(dlg){
+    if(e.key==='Escape'){ e.preventDefault(); closeDialog(); return; }
+    if(e.key==='Tab') trapTab(e);
+    return;
+  }
+  const m=$('#me-menu');
+  if(m&&!m.hidden){
+    const items=$$('button',m), i=items.indexOf(document.activeElement);
+    if(e.key==='Escape'){e.preventDefault();closeMenu(true)}
+    else if(e.key==='ArrowDown'){e.preventDefault();items[(i+1)%items.length].focus()}
+    else if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length].focus()}
+    else if(e.key==='Tab') closeMenu();
+    return;
+  }
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.closest?.('#list-body .conv')){
+    const items=$$('#list-body .conv'), i=items.indexOf(e.target);
+    const n=items[i+(e.key==='ArrowDown'?1:-1)]; if(n){e.preventDefault();n.focus()}
+  }
+  // Ô soạn tin: Enter gửi, Shift+Enter xuống dòng; trên điện thoại Enter xuống dòng (OQ-17)
+  if(e.target.id==='ta'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!coarse.matches){
+    e.preventDefault(); e.target.form.requestSubmit();
+  }
+  if(e.key==='Escape'&&S.infoOpen&&$('#info')?.contains(e.target)) ACT['close-info']();
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='ta') updateComposer();
+  if(t.id==='r-user'){ const v=t.value.toLowerCase(); if(v!==t.value){ const p=t.selectionStart; t.value=v; t.setSelectionRange(p,p); } }   // tự chuyển chữ thường khi gõ
+  if(t.matches?.('.input[aria-invalid=true]')) setErr(t,'');
+});
+document.addEventListener('focusout',e=>{     // UI-05 / ST-01: kiểm từng ô khi rời ô
+  const t=e.target; if(!t.id||!t.value) return;
+  const map={'r-user':V.username,'r-name':V.displayName,'r-pw':v=>V.password(v),'p-name':V.displayName,'p-new':v=>V.password(v,'mật khẩu mới'),'rn':V.groupName,'ac-name':V.groupName};
+  if(map[t.id]) setErr(t,map[t.id](t.value));
+});
+
+/* Form */
+const FORM={
+  register(f){
+    if(!validateRegister()) return;
+    const b=$('button[type=submit]',f); busy(b,true);
+    setTimeout(()=>{
+      busy(b,false);
+      const u=$('#r-user'), username=u.value;
+      if(S.users.some(x=>x.username===username)){ setErr(u,M['E-TK01-01']); $('#r-pw').value=''; u.focus(); return; }   // giữ các ô khác, xóa mật khẩu
+      const id=Math.max(...S.users.map(x=>x.id))+1;
+      S.users.push({id,username,name:nfc($('#r-name').value).trim(),pw:$('#r-pw').value});
+      S.flash=M['I-TK01']; S.prefill={user:username};
+      go('/dang-nhap');
+    },600);
+  },
+  login(f){
+    const u=$('#l-user'),p=$('#l-pw'),box=$('#auth-err');
+    const bad=t=>{box.innerHTML=`<div class="note note-err" role="alert">${ICON.warn}<span>${esc(t)}</span></div>`};
+    if(!u.value.trim()||!p.value){ bad(M['E-TK03-03']); (u.value.trim()?p:u).focus(); return; }
+    const b=$('button[type=submit]',f); busy(b,true); box.innerHTML='';
+    setTimeout(()=>{
+      const usr=S.users.find(x=>x.username===u.value.trim().toLowerCase()&&x.pw===p.value);
+      if(!usr){ busy(b,false); bad(M['E-TK03-01']); p.value=''; p.focus(); return; }
+      const to=S.intended; S.intended=null; loginAs(usr.id,to);
+    },600);
+  },
+  asend(){                                             // AD-04: 2.000 ký tự, 10 tin/phút/nhóm (R-AD-16, R-AD-21)
+    const ta=$('#ta'), g=AG(S.r.id), v=nfc(ta.value).replace(/\r\n?/g,'\n');
+    if(!v.trim()||cp(v)>2000){ updateComposer(); return; }
+    const now=Date.now(), log=(S.anonSends[g.id]||[]).filter(t=>t>now-MIN);
+    if(log.length>=10){                                // ST-AD-05: nội dung được GIỮ LẠI trong ô
+      S.anonSends[g.id]=log; setErr(ta,M['E-AD04-01']); $('#ta-err').dataset.rate='1'; ta.focus(); return;
+    }
+    S.anonSends[g.id]=[...log,now];
+    delete $('#ta-err').dataset.rate;
+    ta.value=''; S.drafts['a:'+g.id]=''; updateComposer(); ta.focus();
+    anonSend(g,v.trim());
+  },
+  'anon-create'(f){
+    const n=$('#ac-name'), e=V.groupName(n.value); setErr(n,e); if(e){n.focus();return}   // E-NH01-01 (R-AD-01)
+    const b=$('#ac-ok'); busy(b,true);
+    setTimeout(()=>{
+      const id='a'+(seq++);
+      const g=S.anon[id]={id,name:nfc(n.value).trim(),ownerId:S.me,members:[],used:[],msgs:[]};
+      g.members.push({userId:S.me,alias:newAlias(g)});   // không có tin hệ thống lúc tạo (R-AD-27)
+      S.anonState[id]='ready'; renderAnon(); openJoined(g);
+    },500);
+  },
+  'alias-pick'(f){
+    const g=AG(PK.gid), code=$('input[name=pk]:checked',f)?.value, m=g.members.find(x=>x.alias===code);
+    if(!m||m.userId===S.me){ dErr(M['E-AD06-02']); drawPick(g); return; }   // ST-AD-12
+    const lbl=aLabel(code);
+    if(PK.mode==='remove') confirmDlg({title:'Xóa thành viên',body:M['C-AD-03'](lbl),ok:'Xóa',fn:()=>{   // C-AD-03
+      if(!aMember(g,m.userId)) return closeDialog(false);
+      anonRemoveMember(g,m.userId,M['S-AD-03']); closeDialog(false); refreshAnon(g.id); $('#b-inv')?.focus();
+    }});
+    else confirmDlg({title:'Chuyển quyền trưởng nhóm',body:M['C-AD-06'](lbl),ok:'Chuyển quyền',fn:()=>{   // C-AD-06, R-AD-31
+      g.ownerId=m.userId; anonSys(g,M['S-AD-04']); closeDialog(false); refreshAnon(g.id); $('#b-inv')?.focus();
+    }});
+  },
+  'owner-leave'(f){
+    const g=AG(PK.gid), how=$('input[name=ol]:checked',f).value;
+    if(how==='dissolve') return confirmDlg({title:'Giải tán nhóm',body:M['C-AD-07'](g.name),ok:'Giải tán nhóm',fn:()=>{ anonDissolve(g); anonLeaveTo(g); }});   // C-AD-07
+    const code=$('input[name=olpk]:checked',f)?.value, m=g.members.find(x=>x.alias===code);
+    if(!m||m.userId===S.me){ dErr(M['E-AD06-02']); drawPick(g,$('#ol-list'),'olpk'); return; }   // ST-AD-12
+    g.ownerId=m.userId; anonSys(g,M['S-AD-04']);       // cùng một giao dịch: chuyển quyền rồi rời (R-AD-29a)
+    anonRemoveMember(g,S.me,M['S-AD-02']); anonLeaveTo(g);
+  },
+  send(){
+    const ta=$('#ta'), c=S.convs[S.r.id], v=nfc(ta.value).replace(/\r\n?/g,'\n');
+    if(!v.trim()||cp(v)>5000){ updateComposer(); return; }
+    ta.value=''; S.drafts[c.id]=''; updateComposer(); ta.focus();
+    sendMessage(c,v);
+  },
+  group(){
+    const n=$('#g-name'); const e=V.groupName(n.value); setErr(n,e);
+    const selErr=G.sel.length<2?M['E-NH01-02']:'';                                   // ST-10
+    $('#g-sel-err').innerHTML=selErr?`${ICON.warn}<span>${selErr}</span>`:'';
+    if(e){n.focus();return} if(selErr){$('#g-q').focus();return}
+    const b=$('#g-ok'); busy(b,true);
+    setTimeout(()=>{
+      const t=Date.now(), id=String(seq++);
+      S.convs[id]={id,type:'group',name:nfc(n.value).trim(),ownerId:S.me,members:[S.me,...G.sel].map((u,i)=>({userId:u,joinedAt:t+i})),messages:[],visible:50};
+      S.convState[id]='ready';
+      closeDialog(false); go('/hoi-thoai/'+id);
+    },500);
+  },
+  rename(){
+    const i=$('#rn'), e=V.groupName(i.value); setErr(i,e); if(e){i.focus();return}
+    const c=S.convs[S.r.id], v=nfc(i.value).trim();
+    if(v!==c.name){ c.name=v; systemMsg(c,S.me,`${me().name} đã đổi tên nhóm thành “${v}”`); }
+    refreshConv(c.id); renderInfo(); $('#btn-rename')?.focus();
+  },
+  profile(f){
+    const i=$('#p-name'), e=V.displayName(i.value); setErr(i,e);
+    if(e){i.focus();return}
+    const b=$('button[type=submit]',f); busy(b,true);
+    setTimeout(()=>{
+      me().name=nfc(i.value).trim();
+      closeDialog(false); renderTop(); renderList(); if(S.r.name==='conv') refreshConv(S.r.id);
+      toast(M['I-TK05']); $('#me-btn')?.focus();
+    },500);
+  },
+  password(f){
+    const a=$('#p-cur'),b=$('#p-new');
+    setErr(a,a.value?'':M['E-GEN-02']('mật khẩu cũ'));
+    setErr(b,V.password(b.value,'mật khẩu mới'));
+    const bad=[a,b].find(x=>x.getAttribute('aria-invalid')); if(bad){bad.focus();return}
+    const btn=$('button[type=submit]',f); busy(btn,true);
+    setTimeout(()=>{
+      busy(btn,false);
+      if(a.value!==me().pw){ setErr(a,M['E-TK04-01']); a.focus(); return; }
+      me().pw=b.value; closeDialog(false); toast(M['I-TK04']); $('#me-btn')?.focus();   // vẫn giữ đăng nhập
+    },600);
+  }
+};
+document.addEventListener('submit',e=>{
+  const f=e.target, k=f.dataset.form; if(!FORM[k]) return;
+  e.preventDefault(); FORM[k](f);
+});
+
+/* ------------------------------------------------------------------
+   Bảng design token và thành phần (mục 3.11, 3.12)
+------------------------------------------------------------------ */
+function renderTokens(){
+  S.view='tokens'; closeDialog(false); updateTitle();
+  const C=[['color.bg','#FFFFFF','Nền chính'],['color.bg.subtle','#F3F4F6','Bong bóng người khác · chữ 16,12:1'],['color.bg.selected','#DBEAFE','Hội thoại đang mở · 14,54:1'],['color.text','#111827','Chữ chính · 17,74:1'],['color.text.secondary','#4B5563','Chữ phụ · 7,56:1'],['color.text.muted','#6B7280','Placeholder, viền ô · 4,83:1'],['color.border','#D1D5DB','Đường kẻ (trang trí)'],['color.primary','#1D4ED8','Nút chính · chữ trắng 6,70:1'],['color.primary.hover','#1E40AF','Chữ trắng 8,72:1'],['color.focus','#2563EB','Viền focus · 5,17:1'],['color.danger','#B91C1C','Lỗi, nút nguy hiểm · 6,47:1'],['color.danger.bg','#FEF2F2','Nền dải lỗi'],['color.badge','#DC2626','Chữ trắng 4,83:1'],['color.warning.text','#92400E','Trên warning.bg 6,37:1'],['color.warning.bg','#FEF3C7','Dải mất kết nối'],['color.success.text','#166534','Trên success.bg 6,49:1'],['color.success.bg','#DCFCE7','Hộp thông báo nhỏ'],['color.disabled.text','#6B7280','Trên disabled.bg 3,90:1'],['color.disabled.bg','#E5E7EB','Nút bị vô hiệu']];
+  const T=[['font.size.xl','24px / 36px','700','Đăng ký'],['font.size.lg','20px / 30px','700','Dự án Website'],['font.size.md','16px / 24px','400','Tiếng Việt có dấu: Ắ Ằ Ẳ Ẵ Ặ, Ố Ồ Ổ Ỗ Ộ, Ứ Ừ Ử Ữ Ự, Đ đ'],['font.size.md','16px / 24px','500','Trần Thị Bình'],['font.size.sm','14px / 21px','400','Bạn: Mình sẽ tổng hợp ý kiến trước 17 giờ.'],['font.size.xs','12px / 18px','400','09:41 · 4.620/5.000']];
+  $('#view').innerHTML=`<div class="tokens"><div class="tokens-in">
+    <h1>Design token và thành phần</h1>
+    <p class="lead">Đúng mục 3.11 và 3.12 của 10-ui-ux.md. Prototype dùng chính các biến CSS này; không có màu hay cỡ chữ nào ngoài danh sách.</p>
+    <p style="margin-top:var(--space-2)"><button class="btn btn-secondary" data-demo="back-app">Quay lại prototype</button></p>
+    <h2>Màu sắc (3.11.1)</h2>
+    <div class="sw-grid">${C.map(([n,h,u])=>`<div class="sw"><i style="--c:${h}"></i><div><b>${n}</b><span>${h} · ${u}</span></div></div>`).join('')}</div>
+    <h2>Màu avatar (color.avatar.1 … 5)</h2>
+    <div class="comp">${PALETTE.map((h,i)=>`<span style="display:inline-flex;align-items:center;gap:8px">${avatar(i,S.users[(i+4)%5].name,40)}<span class="hint">${h}</span></span>`).join('')}</div>
+    <h2>Chữ (3.11.2)</h2>
+    <table class="ttable"><thead><tr><th>Token</th><th>Cỡ / dòng</th><th>Độ đậm</th><th>Mẫu</th></tr></thead><tbody>
+      ${T.map(([n,s,w,x])=>{const [fs,lh]=s.split(' / ');return `<tr><td>${n}</td><td>${s}</td><td>${w}</td><td style="font-size:${fs};line-height:${lh};font-weight:${w}">${x}</td></tr>`}).join('')}</tbody></table>
+    <h2>Khoảng cách, bo góc (3.11.3, 3.11.4)</h2>
+    <table class="ttable"><tbody>
+      ${[['space.0.5','4px'],['space.1','8px'],['space.2','16px'],['space.3','24px'],['space.4','32px'],['space.6','48px']].map(([n,v])=>`<tr><td>${n}</td><td>${v}</td><td><span style="display:block;height:12px;width:${v};background:var(--color-primary);border-radius:2px"></span></td></tr>`).join('')}
+      ${[['radius.sm','4px'],['radius.md','8px'],['radius.lg','16px'],['radius.full','9999px']].map(([n,v])=>`<tr><td>${n}</td><td>${v}</td><td><span style="display:block;height:32px;width:56px;border:2px solid var(--color-text-muted);border-radius:${v}"></span></td></tr>`).join('')}
+    </tbody></table>
+    <h2>Nút (3.12)</h2>
+    <div class="comp"><button class="btn btn-primary">Nút chính</button><button class="btn btn-secondary">Nút phụ</button><button class="btn btn-danger">Rời nhóm</button><button class="btn btn-primary" disabled>Gửi</button><button class="btn btn-primary" disabled><span class="spin" aria-hidden="true"></span>Đang xử lý…</button></div>
+    <p class="hint" style="margin-top:8px">Di chuột để xem hover, nhấn Tab để xem viền focus.</p>
+    <h2>Ô nhập</h2>
+    <div style="max-width:360px">${field({id:'tk-1',label:'Tên hiển thị',value:'An Nguyễn'})}${field({id:'tk-2',label:'Mật khẩu',value:'abc',pw:true})}${field({id:'tk-3',label:'Tên đăng nhập',value:'an.nguyen',readonly:true})}</div>
+    <h2>Avatar, badge, nhãn, thẻ tên, tin nhắn</h2>
+    <div class="comp">${avatar(2,'Trần Thị Bình',40)}${avatar(3,'Lê Thị Chi',32)}<span class="badge">3</span><span class="badge">99+</span><span class="tag">Trưởng nhóm</span><span class="chip">Lê Thị Chi<button type="button" aria-label="Bỏ chọn Lê Thị Chi">${ICON.xs}</button></span></div>
+    <div style="max-width:560px;margin-top:var(--space-2);border:1px solid var(--color-border);border-radius:8px;padding:8px 16px 16px">
+      <div class="row other first"><div class="stack"><div class="bubble">Chào An, chiều nay họp lúc mấy giờ nhỉ?</div><div class="meta">09:37</div></div></div>
+      <p class="sys">An Nguyễn đã thêm Phạm Đức Dũng vào nhóm · 09:39</p>
+      <div class="row mine first"><div class="stack"><div class="bubble">Khoảng 14 giờ chị ạ.</div><div class="meta">09:40</div></div></div>
+      <div class="row mine first"><div class="stack"><div class="bubble pending">Dạ, em gửi ngay ạ.</div><div class="meta">Đang gửi…</div></div></div>
+      <div class="row mine first"><div class="stack"><div class="bubble failed">Em gửi lại file nhé.</div><div class="meta fail">⚠ <span>Gửi lỗi</span> · <span class="link">Gửi lại</span></div></div></div>
+    </div>
+    <h2>Dải thông báo, hộp thông báo nhỏ</h2>
+    <div style="display:grid;gap:8px;max-width:560px"><div class="banner banner-warn"><span class="spin" aria-hidden="true"></span>${M['I-GEN-01']}</div><div class="banner banner-err">${ICON.warn}<span>${M['E-CH02-03']}</span></div><div class="toast" style="max-width:none">${M['I-TK05']}</div></div>
+    <div style="height:48px"></div>
+  </div></div>`;
+  $('#tk-2').setAttribute('aria-invalid','true'); $('#tk-2-err').innerHTML=`${ICON.warn}<span>${M['E-TK02-01']}</span>`;
+}
+
+/* ------------------------------------------------------------------
+   Bảng thử nghiệm
+------------------------------------------------------------------ */
+let railT2;
+function alertRail(t){ const el=$('#rail-msg'); el.textContent=t; clearTimeout(railT2); railT2=setTimeout(()=>el.textContent='',4000); }
+function syncRail(){
+  $('#opt-offline').checked=!S.online;
+  $('#opt-sendfail').checked=S.failNext;
+  $('#opt-loaderr').checked=S.loadErrNext;
+  $('#opt-reply').checked=S.autoReply;
+  $('#opt-full').checked=S.anonFullNext;
+  $('#opt-ttl').checked=S.anonTtl===MIN;
+}
+function ensureLogin(uid=1,to,after){
+  if(S.view==='tokens'){S.view='app';$('#view').innerHTML=''}
+  if(S.me===uid){ go(to||'/'); after&&setTimeout(after,to?600:50); return; }
+  if(S.me) logout({silent:true});
+  loginAs(uid,to);
+  after&&setTimeout(after,900);
+}
+function toPublic(h){
+  if(S.view==='tokens'){S.view='app';$('#view').innerHTML=''}
+  if(S.me) logout({silent:true});
+  if(location.hash==='#'+h) onRoute(); else location.hash=h;
+}
+function openInfoPanel(){ S.infoOpen=true; renderInfo(); setView(); $('#btn-info')?.setAttribute('aria-expanded','true'); }
+function typeSearch(v){ const q=$('#search'); if(!q) return; q.value=v; q.dispatchEvent(new Event('input',{bubbles:true})); q.focus(); }
+const DEMO={
+  'fill-login'(){
+    if(S.me||S.r.name!=='login'||S.view==='tokens'){ S.prefill={user:'an.nguyen',pw:'Matkhau123'}; toPublic('/dang-nhap'); return; }
+    $('#l-user').value='an.nguyen'; $('#l-pw').value='Matkhau123'; $('#l-pw').focus();
+  },
+  'sc'(t){
+    const n=t.dataset.sc; S.infoOpen=false;
+    if(n==='01') return toPublic('/dang-ky');
+    if(n==='02') return toPublic('/dang-nhap');
+    if(n==='03') return ensureLogin(1,'/');
+    if(n==='04') return ensureLogin(1,'/hoi-thoai/11');
+    if(n==='04g') return ensureLogin(1,'/hoi-thoai/12');
+    if(n==='05') return ensureLogin(1,'/',()=>typeSearch('thị'));
+    if(n==='06') return ensureLogin(1,'/',openNewGroup);
+    if(n==='07') return ensureLogin(1,'/hoi-thoai/12',openInfoPanel);
+    if(n==='07m') return ensureLogin(1,'/hoi-thoai/13',openInfoPanel);
+    if(n==='08') return ensureLogin(1,'/',openProfile);
+    if(n==='09') return ensureLogin(1,'/',openPassword);
+  },
+  'tokens'(){ renderTokens(); },
+  'back-app'(){ S.view='app'; $('#view').innerHTML=''; onRoute(); },
+  'in-binh'(){
+    if(S.me!==1) return alertRail('Hãy đăng nhập bằng tài khoản an.nguyen trước.');
+    incoming('11',2,pick(['An ơi, em xem giúp chị bảng ngân sách nhé.','Chiều nay em có rảnh không?','Chị gửi em tài liệu họp rồi đó.','Cảm ơn em nhiều nhé!','Mai mình họp sớm hơn 30 phút nhé.']));
+  },
+  'in-web'(){
+    if(S.me!==1) return alertRail('Hãy đăng nhập bằng tài khoản an.nguyen trước.');
+    if(!isMember(S.convs['12'],3)) return alertRail('Lê Thị Chi không còn ở trong nhóm.');
+    if(!isMember(S.convs['12'])) return alertRail('Bạn đã rời nhóm Dự án Website.');
+    incoming('12',3,pick(['Mình vừa cập nhật bản thiết kế lên thư mục chung.','Phần tin tức nên để 6 bài mới nhất thôi.','Mọi người góp ý giúp màu nút đăng ký nhé.','Ok, chốt phương án 2 nhé.']));
+  },
+  'st01'(){ S.prefill={user:'an nguyen',name:'',pw:'abc12',validate:true}; toPublic('/dang-ky'); },
+  'st02'(){
+    toPublic('/dang-nhap');
+    setTimeout(()=>{ $('#l-user').value='an.nguyen'; $('#l-pw').value='Sai12345'; $('form[data-form=login]').requestSubmit(); },60);
+  },
+  'st02b'(){
+    if(!S.me) return alertRail('Hãy đăng nhập trước.');
+    S.intended=null; logout({err:M['E-TK03-02']});
+  },
+  'st03'(){ ensureLogin(11,'/'); },
+  'st04'(){ ensureLogin(1,'/',()=>{ clearSearch(); S.list='loading'; renderList(); setTimeout(()=>{ if(S.list==='loading'){S.list='ready';renderList()} },1500); }); },
+  'st08'(){
+    const run=()=>{ const l=$('#log'); if(l) l.scrollTop=0; };
+    if(isOpen('11')) run(); else ensureLogin(1,'/hoi-thoai/11',()=>setTimeout(run,300));
+  },
+  'st10'(){
+    ensureLogin(1,'/',()=>{ openNewGroup(); $('#g-name').value='Nhóm thử'; G.sel=[2]; drawChips(); $('form[data-form=group]').requestSubmit(); });
+  },
+  'st11'(){
+    const fill=()=>{
+      const ta=$('#ta'); if(!ta) return;
+      const s='Báo cáo tiến độ dự án tuần này gồm các hạng mục đã hoàn thành và việc còn tồn đọng. ';
+      let v=''; while(cp(v)<5001) v+=s; ta.value=[...v].slice(0,5001).join('');
+      updateComposer(); ta.focus(); ta.scrollTop=ta.scrollHeight;
+    };
+    if(isOpen(S.r.id)) fill(); else ensureLogin(1,'/hoi-thoai/11',()=>setTimeout(fill,300));
+  },
+  'st12'(){   // dải I-NH03 rồi tự về SC-03
+    const run=()=>{
+      const c=S.convs['13'];
+      if(!isMember(c)) return alertRail('Bạn đã không còn trong nhóm Phòng Kế toán.');
+      c.members=c.members.filter(x=>x.userId!==1);
+      systemMsg(c,5,'Hoàng Lan Anh đã xóa An Nguyễn khỏi nhóm');
+      if(S.unread[1]) delete S.unread[1]['13'];
+      showNotice('warn',M['I-NH03']);
+      S.infoOpen=false; go('/');
+    };
+    if(S.me!==1) ensureLogin(1,'/hoi-thoai/13',()=>setTimeout(run,800));
+    else if(S.r.id!=='13'){ go('/hoi-thoai/13'); setTimeout(run,1200); }
+    else run();
+  },
+  'st13'(){ ensureLogin(1,'/hoi-thoai/99'); },
+  'st14'(){ ensureLogin(1,'/',()=>{ typeSearch('zzz'); setTimeout(()=>alertRail('Gõ 1 ký tự để xem dòng "Nhập ít nhất 2 ký tự để tìm."'),400); }); },
+  'st15'(){
+    const run=()=>{ const b=$('#info [data-act=remove-member]'); if(b) b.click(); };
+    ensureLogin(1,'/hoi-thoai/12',()=>{ openInfoPanel(); setTimeout(run,50); });
+  },
+  'reset'(){ location.hash=''; location.reload(); },
+
+  /* ---------- AD – Nhóm chat ẩn danh (mục 3.16) ---------- */
+  'ad'(t){
+    const n=t.dataset.sc; S.infoOpen=false;
+    const home=f=>ensureLogin(1,'/',()=>{ S.anonOpen=true; renderAnon(); f&&f(); });
+    const need=(gid,msg)=>{ if(AG(gid)&&aMember(AG(gid),1)) return true; alertRail(msg||'Nhóm mẫu đã thay đổi – bấm "Đặt lại dữ liệu mẫu".'); return false; };
+    if(n==='10') return home(()=>$('#anon-tg')?.focus());
+    if(n==='11') return home(openAnonCreate);
+    if(n==='12') return home(openAnonInvites);
+    if(n==='13'&&need('a1')) return ensureLogin(1,'/an-danh/a1');
+    if(n==='13m'&&need('a2')) return ensureLogin(1,'/an-danh/a2');
+    if(n==='14'&&need('a1')) return ensureLogin(1,'/an-danh/a1',()=>setTimeout(openInfoPanel,400));
+    if(n==='14m'&&need('a2')) return ensureLogin(1,'/an-danh/a2',()=>setTimeout(openInfoPanel,400));
+    if(n==='15'&&need('a1')) return ensureLogin(1,'/an-danh/a1',()=>setTimeout(()=>{openInfoPanel();openAnonInvite(AG('a1'))},400));
+    if(n==='16'&&need('a1')) return ensureLogin(1,'/an-danh/a1',()=>setTimeout(()=>{openInfoPanel();if(isOwner(AG('a1'))) openAnonPending(AG('a1')); else alertRail('Bạn không còn là trưởng nhóm Hội trà chiều.')},400));
+    if(n==='17'&&need('a1')) return ensureLogin(1,'/an-danh/a1',()=>setTimeout(()=>{openInfoPanel();ACT['anon-leave']()},400));
+  },
+  'in-anon'(){
+    if(S.me!==1) return alertRail('Hãy đăng nhập bằng tài khoản an.nguyen trước.');
+    const g=AG('a1'); if(!g||!aMember(g)) return alertRail('Bạn không còn ở trong nhóm Hội trà chiều.');
+    const others=g.members.filter(m=>m.userId!==1); if(!others.length) return alertRail('Nhóm không còn thành viên nào khác.');
+    anonIncoming('a1',pick(others).userId,pick(['Chiều nay ai đi cà phê không? ☕','Mình vừa xong việc, rảnh rồi nè!','Hôm nay trời đẹp ghê 🌤️','Ai có công thức trà sữa ngon không?','Thứ Sáu này liên hoan nhé cả nhà 🎉']));
+  },
+  'in-anon2'(){
+    if(S.me!==1) return alertRail('Hãy đăng nhập bằng tài khoản an.nguyen trước.');
+    const g=AG('a2'); if(!g||!aMember(g)) return alertRail('Bạn không còn ở trong nhóm CLB cầu lông.');
+    if(isAnonOpen('a2')) alertRail('Bạn đang mở CLB cầu lông nên không có chấm. Mở nhóm khác để thấy chấm.');
+    anonIncoming('a2',g.members.find(m=>m.userId!==1).userId,pick(['Mình mang thêm 2 hộp cầu nhé 🏸','Tối nay mưa thì dời sang Chủ nhật nha.','Ai cần mượn vợt không?']));
+  },
+  'st-ad01'(){ ensureLogin(12,'/',()=>alertRail('Tài khoản Đặng Văn Ân: chưa có nhóm ẩn danh (ST-AD-01). Bấm "Lời mời" để xem ST-AD-02.')); },
+  'st-ad03'(){ if(!AG('a4')) return alertRail('Nhóm mẫu đã thay đổi – bấm "Đặt lại dữ liệu mẫu".'); AG('a4').msgs=[]; S.anonState.a4=null; ensureLogin(1,'/an-danh/a4'); },
+  'st-ad04'(){
+    const g=AG('a1'); if(!g||!aMember(g,1)) return alertRail('Nhóm mẫu đã thay đổi – bấm "Đặt lại dữ liệu mẫu".');
+    const add=()=>{ const o=g.members.find(m=>m.userId!==1); if(!o) return; const at=Date.now()-(S.anonTtl-45e3);
+      g.msgs.push({id:'am'+(seq++),gid:'a1',alias:o.alias,senderId:o.userId,kind:'text',text:'Ai còn ở văn phòng không?',at,exp:at+S.anonTtl,status:'sent'});
+      g.msgs.sort((a,b)=>a.at-b.at); refreshAnon('a1'); alertRail('Tin "Ai còn ở văn phòng không?" còn 45 giây – xem nó mờ dần rồi biến mất.'); };
+    if(isAnonOpen('a1')) add(); else ensureLogin(1,'/an-danh/a1',()=>setTimeout(add,500));
+  },
+  'st-ad05'(){
+    const run=()=>{ const now=Date.now(); S.anonSends.a1=Array.from({length:10},(_,i)=>now-i*1000); const ta=$('#ta'); if(ta){ ta.value='Thêm một tin nữa nhé'; updateComposer(); ta.focus(); } alertRail('Đã giả lập 10 tin trong 1 phút – bấm "Gửi" để xem E-AD04-01.'); };
+    if(!AG('a1')||!aMember(AG('a1'),1)) return alertRail('Nhóm mẫu đã thay đổi – bấm "Đặt lại dữ liệu mẫu".');
+    if(isAnonOpen('a1')) run(); else ensureLogin(1,'/an-danh/a1',()=>setTimeout(run,500));
+  },
+  'st-ad06'(){
+    const fill=()=>{ const ta=$('#ta'); if(!ta) return; const s='Kể chuyện cuối tuần đi dã ngoại ở Ba Vì cùng cả phòng. '; let v=''; while(cp(v)<2001) v+=s; ta.value=[...v].slice(0,2001).join(''); updateComposer(); ta.focus(); };
+    if(!AG('a1')||!aMember(AG('a1'),1)) return alertRail('Nhóm mẫu đã thay đổi – bấm "Đặt lại dữ liệu mẫu".');
+    if(isAnonOpen('a1')) fill(); else ensureLogin(1,'/an-danh/a1',()=>setTimeout(fill,500));
+  },
+  'st-ad07'(){                                         // bị xóa khi đang mở → I-NH03, về SC-03
+    const run=()=>{ const g=AG('a2'); if(!g||!aMember(g,1)) return alertRail('Bạn đã không còn trong CLB cầu lông.');
+      anonRemoveMember(g,1,M['S-AD-03']); showNotice('warn',M['I-NH03']); S.infoOpen=false; go('/'); };
+    if(!AG('a2')||!aMember(AG('a2'),1)) return alertRail('Bạn đã không còn trong CLB cầu lông – bấm "Đặt lại dữ liệu mẫu".');
+    ensureLogin(1,'/an-danh/a2',()=>setTimeout(run,1200));
+  },
+  'st-ad08'(){                                         // giải tán → I-AD06-02
+    const g=AG('a2'); if(!g||!aMember(g,1)) return alertRail('Bạn đã không còn trong CLB cầu lông – bấm "Đặt lại dữ liệu mẫu".');
+    ensureLogin(1,'/an-danh/a2',()=>setTimeout(()=>{ const name=g.name; anonDissolve(g); showNotice('warn',M['I-AD06-02'](name)); S.infoOpen=false; go('/'); },1200));
+  },
+  'st-ad09'(){                                         // nhận quyền → I-AD06-01, nút trưởng nhóm hiện ngay
+    const g=AG('a2'); if(!g||!aMember(g,1)) return alertRail('Bạn đã không còn trong CLB cầu lông – bấm "Đặt lại dữ liệu mẫu".');
+    if(isOwner(g)) return alertRail('Bạn đã là trưởng nhóm CLB cầu lông.');
+    ensureLogin(1,'/an-danh/a2',()=>setTimeout(()=>{ openInfoPanel(); setTimeout(()=>{ g.ownerId=1; anonSys(g,M['S-AD-04']); toast(M['I-AD06-01']); refreshAnon('a2'); },900); },500));
+  },
+  'st-ad10'(){                                         // lời mời bị hủy trong lúc hộp SC-12 đang mở
+    const i=S.anonInv.find(x=>x.uid===1&&x.status==='pending_invitee'&&live(x));
+    if(!i) return alertRail('Không còn lời mời mẫu – bấm "Đặt lại dữ liệu mẫu".');
+    ensureLogin(1,'/',()=>{ openAnonInvites(); i.status='cancelled'; alertRail('Trưởng nhóm vừa hủy lời mời – bấm "Đồng ý" để xem ST-AD-10.'); });
+  },
+  'st-ad12'(){                                         // biệt danh vừa rời trong lúc đang chọn
+    const g=AG('a1'); if(!g||!isOwner(g)||g.members.length<3) return alertRail('Nhóm mẫu đã thay đổi – bấm "Đặt lại dữ liệu mẫu".');
+    ensureLogin(1,'/an-danh/a1',()=>setTimeout(()=>{ openInfoPanel(); openAliasPick(g,'transfer');
+      const first=$('#pk-list input:checked')?.value, m=g.members.find(x=>x.alias===first);
+      if(m) anonRemoveMember(g,m.userId,M['S-AD-02']);
+      alertRail(`${aLabel(first)} vừa rời nhóm – bấm "Chuyển quyền" để xem E-AD06-02.`); },500));
+  },
+  'st-ad13'(){
+    const g=AG('a4'); if(!g||!isOwner(g)) return alertRail('Nhóm mẫu đã thay đổi – bấm "Đặt lại dữ liệu mẫu".');
+    ensureLogin(1,'/an-danh/a4',()=>setTimeout(()=>{ openInfoPanel(); openOwnerLeave(g); },500));
+  }
+};
+document.getElementById('rail').addEventListener('click',e=>{
+  const t=e.target.closest('[data-demo]'); if(!t) return;
+  DEMO[t.dataset.demo]?.(t);
+});
+document.getElementById('app').addEventListener('click',e=>{
+  const t=e.target.closest('[data-demo]'); if(t) DEMO[t.dataset.demo]?.(t);
+});
+$('#opt-offline').addEventListener('change',e=>{
+  S.online=!e.target.checked; renderBanner();
+  if(S.online) Object.values(S.convs).forEach(c=>c.messages.filter(m=>m.status==='pending').forEach(deliver));
+});
+$('#opt-sendfail').addEventListener('change',e=>S.failNext=e.target.checked);
+$('#opt-loaderr').addEventListener('change',e=>S.loadErrNext=e.target.checked);
+$('#opt-reply').addEventListener('change',e=>S.autoReply=e.target.checked);
+$('#opt-full').addEventListener('change',e=>S.anonFullNext=e.target.checked);
+$('#opt-ttl').addEventListener('change',e=>{           // chỉ áp dụng cho tin MỚI; tin cũ giữ thời điểm hết hạn máy chủ đã đặt
+  S.anonTtl=e.target.checked?MIN:15*MIN;
+  if(S.me&&S.r.name==='anon') renderMain(true);
+});
+$$('input[name=frame]').forEach(r=>r.addEventListener('change',()=>{ $('#stage').dataset.frame=r.value; const l=$('#log'); if(l) l.scrollTop=l.scrollHeight; }));
+const railT=$('#rail-toggle');
+function setRail(open){
+  $('#rail').classList.toggle('collapsed',!open);
+  railT.setAttribute('aria-expanded',open);
+  railT.setAttribute('aria-label',open?'Thu gọn bảng thử nghiệm':'Mở bảng thử nghiệm');
+  $('#rail-body').hidden=!open;
+}
+railT.addEventListener('click',()=>setRail(railT.getAttribute('aria-expanded')!=='true'));
+
+/* Khởi động */
+seed();
+syncRail();
+setRail(innerWidth>=1100);
+if(!location.hash) location.replace('#/dang-nhap');
+onRoute();
+</script>
+</body>
+</html>
